@@ -13,8 +13,7 @@ export type Route =
   | { name: "recent" }
   | { name: "library" }
   | { name: "searchtab" }
-  | { name: "settings" }
-  | { name: "offline" };
+  | { name: "settings" };
 
 function parse(hash: string): Route {
   const [name, ...rest] = hash.replace(/^#\/?/, "").split("/");
@@ -50,7 +49,6 @@ function parse(hash: string): Route {
     case "liked":
     case "recent":
     case "library":
-    case "offline":
       return { name };
     case "search":
       return value ? { name: "search", query: value } : { name: "searchtab" };
@@ -80,7 +78,6 @@ export const href = {
   library: "#/library",
   searchtab: "#/search",
   settings: "#/settings",
-  offline: "#/offline",
 };
 
 export function go(to: string, replace = false) {

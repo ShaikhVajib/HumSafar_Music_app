@@ -1,7 +1,6 @@
 import {
   CaretRightIcon,
   ClockCounterClockwiseIcon,
-  DownloadSimpleIcon,
   FolderOpenIcon,
   HeartIcon,
   PlusIcon,
@@ -11,7 +10,6 @@ import type { ReactNode } from "react";
 import { href } from "../lib/route";
 import { useLibrary } from "../store/library";
 import { useLocal } from "../store/local";
-import { useOffline } from "../store/offline";
 import { openDialog } from "../store/ui";
 import { cn } from "../utils/cn";
 
@@ -77,7 +75,6 @@ export function LibraryView() {
   const liked = useLibrary((s) => s.liked.length);
   const recent = useLibrary((s) => s.recent.length);
   const local = useLocal((s) => s.tracks.length);
-  const offline = useOffline((s) => s.ids.length);
 
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 pt-6 pb-10 sm:px-6">
@@ -101,7 +98,6 @@ export function LibraryView() {
             label="Recently Played"
             count={recent}
           />
-          <Row to={href.offline} icon={DownloadSimpleIcon} label="Offline Music" count={offline} />
           <Row to={href.local} icon={FolderOpenIcon} label="On This Device" count={local} last />
       </Group>
 

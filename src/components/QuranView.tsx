@@ -532,7 +532,7 @@ async function loadParaTracks(
   mode: ParaMode,
   signal?: AbortSignal,
 ): Promise<{ tracks: Track[]; found: boolean }> {
-  const results = await Promise.allSettled(paraQueries(para, mode).map((q) => searchYouTube(q, signal)));
+  const results = await Promise.allSettled(paraQueries(para, mode).map((q) => searchYouTube(q, signal, true)));
   const foundTracks: Track[] = [];
   for (const r of results) if (r.status === "fulfilled") foundTracks.push(...r.value);
   const paraWord = new RegExp(`\\bpara\\s*${para}\\b|\\b${para}\\s*para\\b`, "i");
@@ -675,7 +675,7 @@ async function loadSurahTracks(
   mode: ParaMode,
   signal?: AbortSignal,
 ): Promise<{ tracks: Track[]; found: boolean }> {
-  const results = await Promise.allSettled(surahQueries(surah, mode).map((q) => searchYouTube(q, signal)));
+  const results = await Promise.allSettled(surahQueries(surah, mode).map((q) => searchYouTube(q, signal, true)));
   const foundTracks: Track[] = [];
   for (const r of results) if (r.status === "fulfilled") foundTracks.push(...r.value);
   const core = SURAH_NAMES[surah - 1].toLowerCase().replace(/[^a-z0-9]/g, "");

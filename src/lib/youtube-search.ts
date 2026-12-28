@@ -145,9 +145,14 @@ async function discover(query: string, signal?: AbortSignal): Promise<Track[]> {
   return Promise.any(open.map((s) => ask(s, query, signal)));
 }
 
-export async function searchYouTube(query: string, signal?: AbortSignal): Promise<Track[]> {
+export async function searchYouTube(
+  query: string,
+  signal?: AbortSignal,
+  fresh = false,
+): Promise<Track[]> {
   const q = query.trim();
-  const known = cache.get(q.toLowerCase());
+  // fresh: display lists always fetch new data instead of the cached answer
+  const known = fresh ? undefined : cache.get(q.toLowerCase());
   if (known) return known;
 
   const key = getYouTubeKey();

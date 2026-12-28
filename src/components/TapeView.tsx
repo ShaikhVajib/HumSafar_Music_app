@@ -250,7 +250,8 @@ export function TapeView({ tape }: { tape: Tape }) {
               : tape.live === "lofi"
                 ? lofiQueriesFor(sd)
                 : queriesFor(sd);
-      const query = queries[batch % queries.length];
+      // A random question each batch: revisits keep finding new songs
+      const query = queries[Math.floor(Math.random() * queries.length)];
       const offset = Math.floor(batch / queries.length) * 40;
       let found: Track[] = [];
       try {

@@ -8,8 +8,10 @@ interface PrefsState {
   hidden: string[];
   /** Child panels the user has hidden, by category */
   hiddenPanels: Record<string, string[]>;
-  /** Show the actual music video on the Now Playing page (off = artwork thumbnail only) */
+  /** Show the actual music video on the Now Playing page (off = ad-free audio only) */
   showMusicVideo: boolean;
+  /** Internal: the one-time move to the ad-free audio default has been applied */
+  videoPrefMigrated?: boolean;
   /** Stations the user pinned to the front of Stations & Playlists, best first */
   pinnedStations: string[];
   /** Light, dark, or follow the device setting */
@@ -22,10 +24,16 @@ const KEY = "dono.prefs.v2";
 const legacy = read<Partial<PrefsState>>("dono.prefs", {});
 const saved = read<Partial<PrefsState>>(KEY, {});
 
+/** Players saved by older versions carry "video on" even when it was never
+ *  chosen (it was the old default). Migrate those once to ad-free audio;
+ *  once migrated, the Settings toggle is honoured and sticks. */
+const migratedVideoPref = Boolean(saved.videoPrefMigrated ?? legacy.videoPrefMigrated);
+
 export const usePrefs = create<PrefsState>(() => ({
   hidden: saved.hidden ?? legacy.hidden ?? [],
   hiddenPanels: saved.hiddenPanels ?? legacy.hiddenPanels ?? {},
-  showMusicVideo: saved.showMusicVideo ?? true,
+  showMusicVideo: migratedVideoPref ? (saved.showMusicVideo ?? legacy.showMusicVideo ?? false) : false,
+  videoPrefMigrated: true,
   pinnedStations: saved.pinnedStations ?? ["charts"],
   theme:
     saved.theme === "light" || saved.theme === "dark" || saved.theme === "system"

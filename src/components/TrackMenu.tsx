@@ -3,7 +3,6 @@ import {
   ArrowLineDownIcon,
   ArrowSquareOutIcon,
   ArrowUpIcon,
-  DownloadSimpleIcon,
   HeartIcon,
   PlusIcon,
   QueueIcon,
@@ -13,8 +12,6 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SOURCE_NAME } from "../lib/format";
 import { addToPlaylist, moveInPlaylist, removeFromPlaylist, toggleLike, useIsLiked, useLibrary } from "../store/library";
-import { canDownload } from "../lib/offline";
-import { useIsOffline, useOffline } from "../store/offline";
 import { enqueue, playNext, removeFromQueue } from "../store/player";
 import { closeMenu, openDialog, useUi, type MenuRequest } from "../store/ui";
 import { PLAYLIST_COLORS } from "../data/tapes";
@@ -41,9 +38,6 @@ function Menu({ request }: { request: MenuRequest }) {
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const liked = useIsLiked(track.id);
-  const savedOffline = useIsOffline(track.id);
-  const downloadOffline = useOffline((s) => s.download);
-  const removeOffline = useOffline((s) => s.remove);
   const playlists = useLibrary((s) => s.playlists);
 
   useLayoutEffect(() => {
@@ -106,13 +100,6 @@ function Menu({ request }: { request: MenuRequest }) {
         </>
       )}
       <Item icon={HeartIcon} label={liked ? "Remove from liked songs" : "Like"} onPick={() => toggleLike(track)} />
-      {canDownload(track) && (
-        <Item
-          icon={DownloadSimpleIcon}
-          label={savedOffline ? "Remove offline download" : "Download for offline"}
-          onPick={() => (savedOffline ? void removeOffline(track.id) : void downloadOffline(track))}
-        />
-      )}
 
       <p className="mt-1.5 border-t border-rule px-4 pt-3 pb-1 text-[14.5px] text-ink-2">Add to playlist</p>
       {playlists

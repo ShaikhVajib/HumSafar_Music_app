@@ -17,7 +17,7 @@ import {
   SparkleIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES } from "../data/categories";
 import { RECITERS, type Reciter } from "../data/reciters";
 import { SURAH_NAMES } from "../lib/quran";
@@ -417,8 +417,11 @@ export function HomeView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Made for You: the first categories the user has not hidden in Settings
-  const madeForYou = CATEGORIES.filter((c) => !hidden.includes(c.id)).slice(0, 4);
+  // Made for You: a fresh pick of four categories the user has not hidden
+  const madeForYou = useMemo(
+    () => shuffled(CATEGORIES.filter((c) => !hidden.includes(c.id))).slice(0, 4),
+    [hidden],
+  );
 
   // Songs of the Week: freshest plays first, then liked songs, topped up with the chart
   const weekList: Track[] = [];

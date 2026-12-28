@@ -1,15 +1,6 @@
-import {
-  CheckCircleIcon,
-  DotsThreeVerticalIcon,
-  DownloadSimpleIcon,
-  HeartIcon,
-  SpinnerGapIcon,
-} from "@phosphor-icons/react";
+import { DotsThreeVerticalIcon, HeartIcon } from "@phosphor-icons/react";
 import { clock } from "../lib/format";
-import { canDownload } from "../lib/offline";
-import { go, href } from "../lib/route";
 import { toggleLike, useIsLiked } from "../store/library";
-import { useDownloadProgress, useIsOffline, useOffline } from "../store/offline";
 import { usePlayer } from "../store/player";
 import { openMenu } from "../store/ui";
 import type { Track } from "../types";
@@ -32,41 +23,6 @@ export function Equalizer({ playing }: { playing: boolean }) {
       <span />
       <span />
     </span>
-  );
-}
-
-/** Save-for-offline button: downloads the song, then opens Offline Music */
-function OfflineButton({ track }: { track: Track }) {
-  const saved = useIsOffline(track.id);
-  const progress = useDownloadProgress(track.id);
-  const download = useOffline((s) => s.download);
-  if (progress !== undefined) {
-    return (
-      <span
-        role="status"
-        aria-label={`Downloading ${track.title}`}
-        title={`${Math.round(progress * 100)}%`}
-        className="grid size-10 place-items-center text-accent"
-      >
-        <SpinnerGapIcon size={19} weight="bold" className="animate-spin" />
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      aria-label={saved ? "Saved offline. Open Offline Music" : `Download ${track.title} for offline listening`}
-      title={saved ? "Saved offline" : "Download for offline"}
-      onClick={() => (saved ? go(href.offline) : void download(track))}
-      className="grid size-10 place-items-center rounded-full text-ink-2 transition hover:bg-ink/8 hover:text-ink active:scale-95"
-    >
-      {saved ? (
-        <CheckCircleIcon size={20} weight="fill" className="text-accent" />
-      ) : (
-        <DownloadSimpleIcon size={18} weight="bold" />
-      )}
-    </button>
   );
 }
 
@@ -114,7 +70,6 @@ export function TrackRow({ track, onPlay, detailed, playlistId }: Props) {
         {track.duration ? (
           <span className="pl-1 text-[14px] text-ink-2 tabular-nums">{clock(track.duration)}</span>
         ) : null}
-        {canDownload(track) && <OfflineButton track={track} />}
         <button
           type="button"
           aria-pressed={liked}

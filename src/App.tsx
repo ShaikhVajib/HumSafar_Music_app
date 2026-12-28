@@ -8,7 +8,6 @@ import { LocalView } from "./components/LocalView";
 import { HomeView } from "./components/HomeView";
 import { HitsByView } from "./components/HitsByView";
 import { LibraryView } from "./components/LibraryView";
-import { OfflineView } from "./components/OfflineView";
 import { Rack } from "./components/Rack";
 import { SearchTabView } from "./components/SearchTabView";
 import { TabBar } from "./components/TabBar";
@@ -17,6 +16,7 @@ import { SettingsView } from "./components/SettingsView";
 import { TapeView } from "./components/TapeView";
 import { SEARCH_FIELD, TopBar } from "./components/TopBar";
 import { TrackMenu } from "./components/TrackMenu";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { HITS_BY } from "./data/hitsby";
 import { ALL_TAPES, EVERY_TRACK, TAPES } from "./data/tapes";
 import { useRoute } from "./lib/route";
@@ -185,13 +185,13 @@ export default function App() {
               {route.name === "liked" && <LikedView />}
               {route.name === "recent" && <RecentView />}
               {route.name === "playlist" && <PlaylistView id={route.id} />}
-              {route.name === "offline" && <OfflineView />}
               {route.name === "settings" && <SettingsView />}
             </div>
           </div>
         </main>
         <TabBar />
         <Deck />
+        <UpdateNotice />
       </div>
       <TrackMenu />
       <Toasts />

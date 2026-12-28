@@ -229,7 +229,7 @@ export function SettingsView() {
           <Row
             icon={MonitorPlayIcon}
             name="Show music video"
-            sub="On the Now Playing page"
+            sub={showMusicVideo ? "Music video on Now Playing · YouTube ads may play" : "Ad-free audio · video off"}
             right={
               <Switch
                 name="Show music video"

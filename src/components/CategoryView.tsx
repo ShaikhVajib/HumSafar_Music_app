@@ -42,7 +42,10 @@ function useSongs(source: { queries: string[] }, seed: Track[], singer: string |
       (got) => {
         if (!alive.current || ctrl.signal.aborted) return;
         batch.current = 1;
-        setTracks([...seed, ...got]);
+        // Fresh live results lead the list (already shuffled by the
+        // loader); the catalogue fillers follow. Both orders are new on
+        // every visit, so the list never shows a fixed static top.
+        setTracks(got.length ? [...got, ...seed] : seed);
         setStatus(got.length || seed.length ? "ready" : "failed");
       },
       () => alive.current && !ctrl.signal.aborted && setStatus("failed"),

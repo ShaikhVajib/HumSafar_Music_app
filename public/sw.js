@@ -1,6 +1,6 @@
 /* HumSafar service worker: app shell cache so the installed app opens instantly,
    then refreshes in the background. Music itself is streamed, never cached. */
-const CACHE = "humsafar-v2";
+const CACHE = "humsafar-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -24,10 +24,10 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/", copy));
+          caches.open(CACHE).then((c) => c.put(self.registration.scope, copy));
           return res;
         })
-        .catch(() => caches.match("/")),
+        .catch(() => caches.match(self.registration.scope)),
     );
     return;
   }

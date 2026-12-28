@@ -1,7 +1,6 @@
 import {
   BooksIcon,
   ClockCounterClockwiseIcon,
-  DownloadSimpleIcon,
   FolderOpenIcon,
   HeartIcon,
   HouseIcon,
@@ -15,7 +14,6 @@ import { PLAYLIST_COLORS, ALL_TAPES, type TapeColor } from "../data/tapes";
 import { href, useRoute } from "../lib/route";
 import { useLibrary } from "../store/library";
 import { useLocal } from "../store/local";
-import { useOffline } from "../store/offline";
 import { openDialog } from "../store/ui";
 import { cn } from "../utils/cn";
 
@@ -71,7 +69,6 @@ export function Rack({ openTape }: { openTape: string | null }) {
   const liked = useLibrary((s) => s.liked.length);
   const recent = useLibrary((s) => s.recent.length);
   const local = useLocal((s) => s.tracks.length);
-  const offline = useOffline((s) => s.ids.length);
 
   const name = route.name === "tape" ? route.id : null;
   const tapeRow = (t: { id: string; name: string; bg: string; deep: string }) => (
@@ -116,7 +113,7 @@ export function Rack({ openTape }: { openTape: string | null }) {
             to={href.library}
             icon={BooksIcon}
             label="Library"
-            current={["library", "liked", "recent", "playlist", "local", "offline"].includes(route.name)}
+            current={["library", "liked", "recent", "playlist", "local"].includes(route.name)}
           />
         </li>
       </ul>
@@ -136,14 +133,6 @@ export function Rack({ openTape }: { openTape: string | null }) {
         </li>
         <li>
           <NavRow to={href.local} icon={FolderOpenIcon} label={`On This Device${local ? ` · ${local}` : ""}`} current={route.name === "local"} />
-        </li>
-        <li>
-          <NavRow
-            to={href.offline}
-            icon={DownloadSimpleIcon}
-            label={`Offline Music${offline ? ` · ${offline}` : ""}`}
-            current={route.name === "offline"}
-          />
         </li>
       </ul>
 
