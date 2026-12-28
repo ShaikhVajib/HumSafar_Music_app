@@ -1,0 +1,653 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Anek Latin";
+  src: url("@fontsource-variable/anek-latin/files/anek-latin-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Anek Gujarati";
+  src: url("@fontsource-variable/anek-gujarati/files/anek-gujarati-gujarati-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0A80-0AFF, U+200C-200D;
+}
+
+/* Syne for the HumSafar logo (self-hosted; Syne tops out at 800, served up to 900) */
+@font-face {
+  font-family: "Syne";
+  src: url("/fonts/syne-800.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Native-feeling type: San Francisco on Apple devices, Roboto/system on Android */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Anek Latin", "Noto Sans Gujarati", system-ui, sans-serif;
+  /* Logo display face */
+  --font-syne: "Syne", "Anek Latin", sans-serif;
+
+  --color-metal: #eceef6;
+  --color-metal-lo: #e9e9ee;
+  --color-metal-hi: #ffffff;
+  --color-paper: #ffffff;
+  --color-rule: #e3e3e8;
+  --color-ink: #1c1c1e;
+  --color-ink-2: #6e6e73;
+  --color-accent: #fa2d48;
+  --color-accent-deep: #d61f38;
+
+  --color-deck: #ffffff;
+  --color-deck-hi: #f2f2f7;
+  --color-deck-line: #e6e6ec;
+  --color-ondeck: #1c1c1e;
+  --color-ondeck-2: #6e6e73;
+  --color-lamp: #fa2d48;
+}
+
+@layer base {
+  html {
+    background: var(--color-metal);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-weight: 400;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  input[type="range"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--focus, var(--color-accent));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(28 28 30 / 0.22) transparent;
+  }
+}
+
+/* Hide scrollbars on horizontal app-style scrollers */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- App frame ----------
+   Phone: one column, bottom tab bar, mini player above it.
+   Tablet+: sidebar like the macOS app. Wide: player panel on the right. */
+
+.frame {
+  --tabbar-h: 0px;
+  min-height: 100dvh;
+  background: var(--color-metal);
+}
+
+@media (width < 48rem) {
+  .frame {
+    --tabbar-h: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: var(--tabbar-h);
+  }
+
+  /* 108px = 6px above the bar + 90px bar + 12px bottom spacing above the tabs */
+  .frame[data-deck="true"] {
+    padding-bottom: calc(var(--tabbar-h) + 108px);
+  }
+
+  .rack {
+    display: none;
+  }
+}
+
+.maincol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+@media (width >= 48rem) {
+  .frame {
+    display: grid;
+    grid-template:
+      "side main" minmax(0, 1fr)
+      / 264px minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .rack {
+    grid-area: side;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .maincol {
+    grid-area: main;
+    min-height: 0;
+  }
+
+  .page {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .tabbar {
+    display: none;
+  }
+}
+
+@media (width >= 70rem) {
+  .frame,
+  .frame[data-deck="true"] {
+    grid-template:
+      "side main deck" minmax(0, 1fr)
+      / 264px minmax(0, 1fr) 368px;
+    padding-bottom: 0;
+  }
+
+  .deck {
+    grid-area: deck;
+  }
+}
+
+@media (width >= 96rem) {
+  .frame,
+  .frame[data-deck="true"] {
+    grid-template-columns: 288px minmax(0, 1fr) 408px;
+  }
+}
+
+/* ---------- Cards & playlist sides ---------- */
+
+.jcard {
+  container-type: inline-size;
+}
+
+.sides {
+  display: grid;
+}
+
+.flip {
+  display: grid;
+}
+
+@container (width < 640px) {
+  .sides[data-side="A"] > .side-b,
+  .sides[data-side="B"] > .side-a,
+  .side-name {
+    display: none;
+  }
+}
+
+@container (width >= 640px) {
+  .flip {
+    display: none;
+  }
+
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .side-b {
+    border-left: 1px solid var(--color-rule);
+  }
+}
+
+/* ---------- Song rows ---------- */
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-top: 1px solid var(--color-rule);
+}
+
+.row:first-child {
+  border-top-color: transparent;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: rgb(28 28 30 / 0.04);
+  }
+}
+
+.waiting {
+  animation: waiting 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes waiting {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The little equaliser shown on the song that is playing */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+}
+
+.eq > span {
+  width: 3px;
+  border-radius: 1.5px;
+  background: var(--color-accent);
+  animation: eq-bounce 0.9s ease-in-out infinite alternate;
+}
+
+.eq > span:nth-child(1) {
+  height: 60%;
+  animation-delay: 0s;
+}
+
+.eq > span:nth-child(2) {
+  height: 100%;
+  animation-delay: 0.25s;
+}
+
+.eq > span:nth-child(3) {
+  height: 45%;
+  animation-delay: 0.5s;
+}
+
+.eq.paused > span {
+  animation-play-state: paused;
+}
+
+@keyframes eq-bounce {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- Player (deck) ---------- */
+
+.deck {
+  --focus: var(--color-lamp);
+  background: var(--color-deck);
+  color: var(--color-ondeck);
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+.deck * {
+  scrollbar-color: inherit;
+  overscroll-behavior: contain;
+}
+
+.deck-stage:fullscreen {
+  aspect-ratio: auto;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  border: 1.5px solid var(--color-ondeck-2);
+  border-radius: 50%;
+}
+
+.tick:checked {
+  border-color: var(--color-lamp);
+  background: var(--color-lamp);
+}
+
+.tick:checked::before {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.yt-holder {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+.yt-holder iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.yt-offstage {
+  position: fixed;
+  top: 0;
+  left: -4000px;
+}
+
+@media (width < 70rem) {
+  .deck {
+    --stage-w: min(100vw, calc(46dvh * 16 / 9));
+    /* Artwork shrinks on shorter screens so the whole bottom section fits
+       without scrolling: header 56 + tab bar 64 + content ~465 + margin */
+    --art-w: min(80vw, 320px, max(150px, calc(100dvh - 595px)));
+    --glide: 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    /* The sheet stops at the tab bar: navigation stays visible and tappable
+       below the open player, on a white sheet background */
+    bottom: var(--tabbar-h);
+    z-index: 40;
+    background: transparent;
+    /* Peek strip above the tab bar: 6px top + 90px mini bar + 12px bottom spacing */
+    transform: translateY(calc(100% - 108px));
+    transition:
+      transform var(--glide),
+      background-color var(--glide);
+  }
+
+  .deck[data-empty="true"] {
+    visibility: hidden;
+    transform: translateY(100%);
+  }
+
+  .deck[data-open="true"] {
+    background: var(--color-deck);
+    transform: none;
+  }
+
+  /* The video never leaves this box: closing the sheet only shrinks it into the mini player */
+  .deck-stage {
+    position: absolute;
+    top: 56px;
+    left: calc((100vw - var(--stage-w)) / 2);
+    z-index: 2;
+    width: var(--stage-w);
+    aspect-ratio: 16 / 9;
+    transform-origin: 0 0;
+    transform: translate(calc(12px - (100vw - var(--stage-w)) / 2), -38px) scale(var(--mini-scale, 0.14));
+    transition: transform var(--glide);
+  }
+
+  .deck[data-open="true"] .deck-stage {
+    transform: none;
+  }
+
+  /* Artwork mode: a square stage (pure CSS, no JS variables to go stale),
+     and the body sits exactly below it. Video mode keeps the 16:9 stage. */
+  .deck[data-mode="art"] .deck-stage {
+    width: var(--art-w);
+    aspect-ratio: 1 / 1;
+    left: calc((100vw - var(--art-w)) / 2);
+  }
+
+  .deck[data-mode="art"] .deck-body {
+    inset: calc(56px + var(--art-w)) 0 0;
+  }
+
+  /* While small, a tap on the video opens the player instead of pausing */
+  .deck[data-open="false"] .deck-stage {
+    pointer-events: none;
+  }
+
+  .deck-body {
+    position: absolute;
+    inset: calc(56px + var(--stage-w) * 9 / 16) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* Fixed bottom section: no scrolling — content is sized to fit.
+       Only the lyrics pane scrolls, inside its own area. */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .deck-body > * {
+    flex: none;
+  }
+
+  .deck-body > .deck-lyrics {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .deck[data-open="false"] .deck-body,
+  .deck[data-open="false"] .deck-close,
+  .deck[data-open="true"] .deck-mini {
+    visibility: hidden;
+  }
+
+  /* The closed sheet is transparent where the tab bar sits, and a transparent
+     box still swallows taps. Let clicks fall through to the tabs, except on
+     the mini player itself. */
+  .deck[data-open="false"] {
+    pointer-events: none;
+  }
+
+  .deck[data-open="false"] .deck-mini {
+    pointer-events: auto;
+  }
+
+  /* Audio artwork is shown as a thumb in the mini player, so the big stage
+     artwork only shows while the player is open */
+  .deck[data-open="false"] .deck-stage {
+    visibility: hidden;
+  }
+}
+
+@media (width >= 70rem) {
+  .deck {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border-left: 1px solid rgb(28 28 30 / 0.08);
+  }
+
+  .deck-stage {
+    position: relative;
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .deck-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .deck-mini,
+  .deck-close {
+    display: none;
+  }
+}
+
+/* Seek & volume sliders: thin track, white thumb, like iOS */
+.range {
+  --fill: 0%;
+  width: 100%;
+  height: 28px;
+  appearance: none;
+  background: transparent;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-lamp) var(--fill), rgb(28 28 30 / 0.14) var(--fill));
+}
+
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-lamp) var(--fill), rgb(28 28 30 / 0.14) var(--fill));
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+
+.range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+
+/* ---------- Dialogs, menus, messages ---------- */
+
+dialog {
+  margin: auto;
+  color: var(--color-ink);
+}
+
+dialog::backdrop {
+  background: rgb(15 17 18 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+dialog[open],
+.pop {
+  animation: pop 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Dark mode ----------
+   The design tokens flip under html.dark; every surface built on them
+   (page metal, ink text, rules, the player deck) follows at once. */
+html.dark {
+  color-scheme: dark;
+  --color-metal: #000000;
+  --color-metal-lo: #1c1c1e;
+  --color-metal-hi: #2c2c2e;
+  --color-paper: #1c1c1e;
+  --color-rule: #ffffff1f;
+  --color-ink: #f5f5f7;
+  --color-ink-2: #a1a1a6;
+  --color-deck: #1c1c1e;
+  --color-deck-hi: #2c2c2e;
+  --color-deck-line: #ffffff1f;
+  --color-ondeck: #f5f5f7;
+  --color-ondeck-2: #a1a1a6;
+}
+
+/* White surfaces (cards, sheets, popups, tab bar) become the dark card colour */
+html.dark .bg-white {
+  background-color: var(--color-paper);
+}
+
+/* The switch knob stays white in both modes */
+html.dark .switch-knob {
+  background-color: #ffffff;
+}
+
+/* Hairline dividers drawn with black alpha become faint light lines */
+html.dark .bg-black\/\[0\.06\] {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+/* White-alpha hovers on light become gentle light-alpha on dark */
+html.dark .hover\:bg-white\/60:hover {
+  background-color: rgb(255 255 255 / 0.14);
+}
+
+/* Rings drawn in black become faint light rings */
+html.dark [class*="ring-black"] {
+  --tw-ring-color: rgb(255 255 255 / 0.09);
+}
+
+/* Tab bar edge */
+html.dark .tabbar {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+/* Scrollbars */
+html.dark * {
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+}
+
+/* Translucent white surfaces (sidebar, frosted tiles, menus, play circles)
+   keep their alpha, tinted with the dark card colour instead of white */
+html.dark .bg-white\/60 {
+  background-color: color-mix(in oklab, var(--color-paper) 60%, transparent);
+}
+html.dark .bg-white\/92 {
+  background-color: color-mix(in oklab, var(--color-paper) 92%, transparent);
+}
+html.dark .bg-white\/95 {
+  background-color: color-mix(in oklab, var(--color-paper) 95%, transparent);
+}
+html.dark .bg-white\/20 {
+  background-color: color-mix(in oklab, var(--color-paper) 20%, transparent);
+}
+html.dark .bg-white\/25 {
+  background-color: color-mix(in oklab, var(--color-paper) 25%, transparent);
+}
+
+/* The toast pill is light in dark mode, so its hover takes a dark tint */
+html.dark .hover\:bg-white\/10:hover {
+  background-color: rgb(0 0 0 / 0.08);
+}

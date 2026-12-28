@@ -1,0 +1,331 @@
+import type { TapeColor } from "./tapes";
+
+const INK = "#16181a";
+const PAPER = "#ffffff";
+
+/** A child category inside a category, such as Bayan inside Islamic */
+export interface CategoryPanel {
+  id: string;
+  name: string;
+  gujarati: string;
+  blurb: string;
+  /** What the panel shows */
+  kind: "songs" | "parts" | "surah" | "ayat";
+  /** Search phrases the batch loader draws from */
+  queries: string[];
+  /** Singers whose songs can be picked */
+  singers: string[];
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  gujarati: string;
+  blurb: string;
+  color: TapeColor;
+  /** A second colour for the modern card gradients */
+  tint: string;
+  /** Search phrases the batch loader draws from */
+  queries: string[];
+  /** Singers whose songs can be picked */
+  singers: string[];
+  /** Child categories, each one can be shown or hidden */
+  panels?: CategoryPanel[];
+  /** Words that pick this category's songs out of the app's own tapes */
+  seed: RegExp;
+}
+
+export const CATEGORIES: Category[] = [
+  {
+    id: "bollywood",
+    name: "Bollywood Hits",
+    gujarati: "બૉલીવુડ હિટ",
+    blurb: "The songs everyone knows, new and old.",
+    color: { bg: "#f5a800", fg: INK, deep: "#c47e00" },
+    tint: "#ffd166",
+    queries: [
+      "bollywood latest hit songs",
+      "hindi songs 2025",
+      "romantic bollywood songs",
+      "bollywood love songs",
+      "new bollywood songs",
+      "best bollywood songs",
+      "hindi sad songs",
+      "bollywood party songs",
+    ],
+    singers: [
+      "Arijit Singh",
+      "Kumar Sanu",
+      "Mohammed Rafi",
+      "Udit Narayan",
+      "Alka Yagnik",
+      "Neha Kakkar",
+      "Shreya Ghoshal",
+      "Badshah",
+      "Pawan Singh",
+      "Sonu Nigam",
+      "Asha Bhosle",
+      "Kishore Kumar",
+    ],
+    seed: /bollywood|hindi|arijit|singh|kumar|yagnik|neha|shreya|badshah|pawan|udit|rafi|sonu|asha|kishore/i,
+  },
+  {
+    id: "wedding",
+    name: "Indian Marriage",
+    gujarati: "લગનના ગીતાં",
+    blurb: "Every happy marriage song and wedding DJ hit, in one place.",
+    color: { bg: "#e0357b", fg: PAPER, deep: "#a01f59" },
+    tint: "#ff8ac0",
+    queries: [
+      "indian wedding songs",
+      "marriage songs hindi",
+      "wedding dj songs",
+      "sangeet songs",
+      "mehndi songs",
+      "baraat entry songs",
+      "haldi ceremony songs",
+      "wedding reception songs",
+      "happy wedding song",
+      "bhangra wedding dance",
+      "shaadi ke gana",
+      "dhol wedding song",
+    ],
+    singers: [
+      "Badshah",
+      "Neha Kakkar",
+      "Guru Randhawa",
+      "Dhruv",
+      "Vishal Dadlani",
+      "B Praak",
+      "Sachet-Parampara",
+      "Tanishk Bagchi",
+      "Raghav",
+      "Hansika Motwani",
+      "Sunidhi Chauhan",
+      "Armaan Malik",
+    ],
+    seed: /wedding|marriage|shaadi|sangeet|mehndi|baraat|haldi|dj|dance/i,
+  },
+  {
+    id: "islamic",
+    name: "Islamic",
+    gujarati: "ઇસ્લામી ગીતાં",
+    blurb: "Bayan, Naat and Qawwali, the Quran in 30 Juz, and Aayaat.",
+    color: { bg: "#12664f", fg: PAPER, deep: "#0a3d2f" },
+    tint: "#34c39a",
+    panels: [
+      {
+        id: "bayan",
+        name: "Bayan",
+        gujarati: "બયાન",
+        blurb: "Lectures and bayan in Urdu and English.",
+        kind: "songs",
+        queries: [
+          "bayan maulana in urdu",
+          "islamic bayan lecture",
+          "bayan religious speech",
+          "khutba islam urdu",
+          "tafsir bayan urdu",
+          "islamic lecture urdu",
+          "waqt ki nimaz",
+          "bayan new islamic speech",
+        ],
+        singers: [
+          "Mufti Menaz",
+          "Maulana Abdul Rauf",
+          "Dr. Zakir Naik",
+          "Maulana Muhammad Kazim",
+          "Mufti Rafi Usmani",
+          "Maulana Abdul Bari",
+        ],
+      },
+      {
+        id: "naat",
+        name: "Naat & Qawwali",
+        gujarati: "નાત અને કવ્વાલી",
+        blurb: "Naat, hamd, sama and qawwali from the great kirtankars.",
+        kind: "songs",
+        queries: [
+          "naat sharif",
+          "qawwali",
+          "sama qawwali",
+          "hamd naat",
+          "milad naat",
+          "sufi qawwali band",
+          "warsi brothers qawwali",
+          "qawwali new",
+        ],
+        singers: [
+          "Nadeem Sarwar",
+          "Sabri Khan",
+          "Harshdeep Kaur",
+          "Fariha Khan",
+          "Warsi Brothers",
+          "Junaid Khan",
+          "Mohammad Ali",
+          "Owais Ghazi",
+          "Attaullah Khan Jajrasiwala",
+          "Shahbaz Imam",
+        ],
+      },
+      {
+        id: "parts",
+        name: "Quran: 30 Juz",
+        gujarati: "કુરઆનના ૩૦ ભાગ",
+        blurb: "The 30 Juz of the Quran: read them here, or listen on YouTube with the Urdu translation or in Arabic only.",
+        kind: "parts",
+        queries: [],
+        singers: [],
+      },
+      {
+        id: "surah",
+        name: "Surah videos",
+        gujarati: "સૂરહ વિડિયો",
+        blurb: "All 114 surahs on YouTube, with the Urdu translation or only Arabic recitation.",
+        kind: "surah",
+        queries: [],
+        singers: [],
+      },
+      {
+        id: "ayat",
+        name: "Aayaat",
+        gujarati: "કોઈપણ આયત",
+        blurb: "Five verses picked at random, with the translation and the recitation.",
+        kind: "ayat",
+        queries: [],
+        singers: [],
+      },
+    ],
+    queries: [
+      "bayan maulana in urdu",
+      "islamic bayan lecture",
+      "naat sharif",
+      "qawwali",
+      "sama qawwali",
+      "hamd naat",
+      "milad naat",
+      "sufi qawwali band",
+    ],
+    singers: [],
+    seed: /bayan|naat|qawwali|sama|hamd|quran|islam|allah|mohammad/i,
+  },
+  {
+    id: "punjabi",
+    name: "Punjabi",
+    gujarati: "પંજાબી",
+    blurb: "Bhangra, dhol and the newest Punjabi hits.",
+    color: { bg: "#f4600f", fg: PAPER, deep: "#c44a06" },
+    tint: "#ffab5e",
+    queries: [
+      "punjabi songs",
+      "new punjabi song",
+      "punjabi dj songs",
+      "bhangra songs",
+      "punjabi love songs",
+      "punjabi old songs",
+      "punjabi dance songs",
+      "punjabi mashup",
+    ],
+    singers: [
+      "Diljit Dosanjh",
+      "Sidhu Moose Wala",
+      "AP Dhillon",
+      "Harddeep Singh",
+      "Guru Randhawa",
+      "Sharry Mann",
+      "Amar Singh Chamkila",
+      "Jagjit Singh",
+    ],
+    seed: /punjabi|bhangra|diljit|moose|dhillon|chamkila|jagjit/i,
+  },
+  {
+    id: "devotional",
+    name: "Bhajan & Devotional",
+    gujarati: "ભજન",
+    blurb: "Aarti, bhajan and morning devotional songs.",
+    color: { bg: "#d99700", fg: INK, deep: "#a37400" },
+    tint: "#ffe08a",
+    queries: [
+      "hindi bhajan",
+      "aarti songs",
+      "krishna bhajan",
+      "hanuman bhajan",
+      "morning devotional songs",
+      "devotional songs hindi",
+      "radha krishna bhajan",
+      "shiv bhajan",
+    ],
+    singers: [
+      "Anuradha Paudwal",
+      "Daler Mehndi",
+      "Harbhajan Mann",
+      "Suresh Wadkar",
+      "Purnima Mishra",
+      "Mansi Pandey",
+      "Kamlesh Chauhan",
+    ],
+    seed: /bhajan|aarti|devotional|krishna|hanuman|ganesh|shiv|radha/i,
+  },
+  {
+    id: "party",
+    name: "Party & DJ",
+    gujarati: "પાર્ટી ડીજે",
+    blurb: "Remixes and dance-floor songs for the loudest nights.",
+    color: { bg: "#3b3fa8", fg: PAPER, deep: "#1c1f58" },
+    tint: "#8f93f5",
+    queries: [
+      "dj bollywood remix",
+      "party dance songs",
+      "dj remix hindi",
+      "club bollywood songs",
+      "dance remix songs",
+      "party dj mashup",
+      "bass drop bollywood remix",
+      "sangeet dj remix",
+    ],
+    singers: ["Badshah", "DJ Chetas", "DJ Aqeel", "Himesh Reshammiya", "Vishal Dadlani", "Shruti Haasan"],
+    seed: /dj|remix|party|dance|club|mashup/i,
+  },
+  {
+    id: "retro",
+    name: "Old Bollywood",
+    gujarati: "જૂના ગીતાં",
+    blurb: "The songs your parents still hum.",
+    color: { bg: "#00798c", fg: PAPER, deep: "#004451" },
+    tint: "#59c9dc",
+    queries: [
+      "old bollywood songs",
+      "classic hindi songs",
+      "old bollywood love songs",
+      "90s bollywood songs",
+      "retro hindi songs",
+      "old songs of india",
+      "classic indian film songs",
+      "purane gaane",
+    ],
+    singers: ["Mohammed Rafi", "Kishore Kumar", "Lata Mangeshkar", "Asha Bhosle", "Mukesh", "Kumar Sanu", "Alka Yagnik"],
+    seed: /old|classic|retro|90s|kishore|lata|mukesh|rafi/i,
+  },
+  {
+    id: "english",
+    name: "English Hits",
+    gujarati: "અંગ્રેજી ગીતાં",
+    blurb: "English pop, rock and the songs on every playlist.",
+    color: { bg: "#2f8fd8", fg: PAPER, deep: "#16639f" },
+    tint: "#8fd0f7",
+    queries: [
+      "english pop hits",
+      "english love songs",
+      "english rock songs",
+      "latest english songs",
+      "english dance songs",
+      "english acoustic songs",
+      "best english songs playlist",
+      "english sad songs",
+    ],
+    singers: ["Ed Sheeran", "Taylor Swift", "Adele", "The Weeknd", "Billie Eilish", "Bruno Mars", "Arijit Singh"],
+    seed: /adele|sheeran|taylor|weeknd|billie|bruno|coldplay/i,
+  },
+];
+
+export const findCategory = (id: string) => CATEGORIES.find((c) => c.id === id) ?? null;
