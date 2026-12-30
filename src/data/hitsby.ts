@@ -126,3 +126,48 @@ export const HITS_BY: HitsPerson[] = [
     voiceTest: /rafi/,
   },
 ];
+
+/** The id a custom (user-added) Hits By person gets, stable per name */
+export function customHitId(name: string): string {
+  return `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
+}
+
+const CUSTOM_HIT_COLORS: TapeColor[] = [
+  { bg: "#f5a800", deep: "#9a6a00", fg: "#16181a" },
+  { bg: "#e0357b", deep: "#a01f59", fg: "#ffffff" },
+  { bg: "#2563eb", deep: "#1e40af", fg: "#ffffff" },
+  { bg: "#7c3aed", deep: "#5b21b6", fg: "#ffffff" },
+  { bg: "#0284c7", deep: "#075985", fg: "#ffffff" },
+  { bg: "#ea580c", deep: "#7c2d12", fg: "#ffffff" },
+  { bg: "#0f766e", deep: "#115e59", fg: "#ffffff" },
+  { bg: "#9f1239", deep: "#881337", fg: "#ffffff" },
+];
+
+/** A user-added Hits By person: no face photo (initials are shown instead) */
+export function customHitPerson(name: string): HitsPerson {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return {
+    id: customHitId(name),
+    name,
+    kind: "actor",
+    face: "",
+    blurb: `Hit songs you picked — from ${name}'s films and albums.`,
+    color: CUSTOM_HIT_COLORS[hash % CUSTOM_HIT_COLORS.length],
+    queries: [`${name} songs`, `${name} hit songs`, `${name} movie songs`, `${name} evergreen songs`],
+  };
+}
+
+/** The Hits By row the listener has chosen: built-ins plus their own names,
+ *  minus the people they removed */
+export function allHitsPeople(customNames: string[] = [], hiddenIds: string[] = []): HitsPerson[] {
+  const customs = customNames
+    .map(customHitPerson)
+    .filter((p) => !HITS_BY.some((b) => b.name.toLowerCase() === p.name.toLowerCase()));
+  return [...HITS_BY, ...customs].filter((p) => !hiddenIds.includes(p.id));
+}
+
+/** Finds a Hits By person by id, including user-added names */
+export function findHitsPerson(id: string, customNames: string[] = []): HitsPerson | undefined {
+  return [...HITS_BY, ...customNames.map(customHitPerson)].find((p) => p.id === id);
+}

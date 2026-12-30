@@ -8,14 +8,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Anek Gujarati";
-  src: url("@fontsource-variable/anek-gujarati/files/anek-gujarati-gujarati-wght-normal.woff2") format("woff2-variations");
-  font-weight: 100 800;
-  font-display: swap;
-  unicode-range: U+0A80-0AFF, U+200C-200D;
-}
-
 /* Syne for the HumSafar logo (self-hosted; Syne tops out at 800, served up to 900) */
 @font-face {
   font-family: "Syne";
@@ -28,7 +20,7 @@
 @theme {
   /* Native-feeling type: San Francisco on Apple devices, Roboto/system on Android */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Anek Latin", "Noto Sans Gujarati", system-ui, sans-serif;
+    "Helvetica Neue", Arial, "Anek Latin", system-ui, sans-serif;
   /* Logo display face */
   --font-syne: "Syne", "Anek Latin", sans-serif;
 

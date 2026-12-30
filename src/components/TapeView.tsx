@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { SIDE_NAMES, tapeSides, type Tape, type TapeColor } from "../data/tapes";
 import { artAt, songCount } from "../lib/format";
 import { isGhazal, isShayari, liveSide, radioRankCompare, searchAudius, searchItunes } from "../lib/sources";
+import { isReligiousTrack } from "../lib/relevance";
 import { playFrom, playNow, playShuffled, toggle, useCurrentTrack, usePlayer } from "../store/player";
 import type { Side, Track } from "../types";
 import { cn } from "../utils/cn";
@@ -210,7 +211,7 @@ export function TapeView({ tape }: { tape: Tape }) {
   const lofiQueriesFor = (sd: Side): string[] =>
     sd === "A"
       ? ["lofi songs", "lofi english songs", "lofi pop songs", "lofi covers", "aesthetic lofi songs", "lofi singer songs"]
-      : ["lofi hindi songs", "bollywood lofi songs", "lofi urdu songs", "sad lofi songs", "lofi punjabi songs", "hindi lofi covers"];
+      : ["lofi romantic songs", "bollywood lofi songs", "lofi urdu songs", "sad lofi songs", "lofi punjabi songs", "bollywood lofi covers"];
 
   const ghazalQueriesFor = (sd: Side): string[] =>
     sd === "A"
@@ -219,8 +220,8 @@ export function TapeView({ tape }: { tape: Tape }) {
 
   const shayariQueriesFor = (sd: Side): string[] =>
     sd === "A"
-      ? ["shayari", "Sher o Shayari", "hindi shayari", "urdu shayari", "shayari recitation", "poetry shayari"]
-      : ["romantic shayari", "sad shayari", "love shayari", "ishq shayari", "dard shayari", "shayari album"];
+      ? ["shayari", "urdu shayari", "shayari poetry", "shayari recitation", "sad shayari", "love shayari"]
+      : ["romantic shayari", "sad shayari", "love shayari", "deep love shayari", "pain shayari", "shayari album"];
 
   const queriesFor = (sd: Side) => [
     `${tape.name} ${names[sd]} songs`,
@@ -263,6 +264,7 @@ export function TapeView({ tape }: { tape: Tape }) {
       }
       if (tape.live === "ghazal") found = found.filter(isGhazal);
       if (tape.live === "shayari") found = found.filter(isShayari);
+      if (tape.live !== "ghazal") found = found.filter((t) => !isReligiousTrack(t));
       const current = mergeExtras(rawRef.current[sd], extrasRef.current[sd]);
       const added = mergeExtras(current, found).length - current.length;
       if (found.length) setExtras((prev) => ({ ...prev, [sd]: mergeExtras(prev[sd] ?? [], found) }));
@@ -283,7 +285,10 @@ export function TapeView({ tape }: { tape: Tape }) {
 
   /** Effective (merged + shuffled-on-open) track lists */
   const aTracks = useMemo(() => {
-    const r = stableOrder(mergeExtras(aRaw.tracks, extras.A), orderRef.current.A, seed * 31 + 1);
+    const mergedA = mergeExtras(aRaw.tracks, extras.A);
+    const cleanA =
+      tape.live === "ghazal" || tape.live === "radio" ? mergedA : mergedA.filter((t) => !isReligiousTrack(t));
+    const r = stableOrder(cleanA, orderRef.current.A, seed * 31 + 1);
     orderRef.current.A = r.map((t) => t.id);
     if (tape.id === "radio") {
       // Location first: Surat FM brands, then Gujarat, then the rest.
@@ -295,7 +300,10 @@ export function TapeView({ tape }: { tape: Tape }) {
     return seeds.length ? [...seeds, ...r.filter((t) => !CALM_SEED_IDS.includes(t.id))] : r;
   }, [aRaw.tracks, extras.A, seed, tape.id]);
   const bTracks = useMemo(() => {
-    const r = stableOrder(mergeExtras(bRaw.tracks, extras.B), orderRef.current.B, seed * 31 + 2);
+    const mergedB = mergeExtras(bRaw.tracks, extras.B);
+    const cleanB =
+      tape.live === "ghazal" || tape.live === "radio" ? mergedB : mergedB.filter((t) => !isReligiousTrack(t));
+    const r = stableOrder(cleanB, orderRef.current.B, seed * 31 + 2);
     orderRef.current.B = r.map((t) => t.id);
     return r;
   }, [bRaw.tracks, extras.B, seed]);
@@ -365,20 +373,30 @@ export function TapeView({ tape }: { tape: Tape }) {
   const running = usePlayer((s) => s.status === "playing");
   const onThisTape = Boolean(current && all.some((t) => t.id === current.id));
 
+  /**
+   * Playing a side lines up ONLY that side: the Bollywood side never rolls
+   * into the English side (or any other side) when it runs out. The queue
+   * always matches the list the listener actually picked.
+   */
   const play = (from: Side, at: number) => {
-    const [first, second] = from === "A" ? [a.tracks, b.tracks] : [b.tracks, a.tracks];
-    const track = first[at];
+    const list = from === "A" ? a.tracks : b.tracks;
+    const track = list[at];
+    if (!track) return;
     if (current?.id === track.id) return toggle();
     // A station never ends, so there is nothing to line up behind it
     if (tape.live === "radio") return playNow(track);
-    playFrom([...first, ...second], at);
+    playFrom(list, at);
   };
 
-  /** Shuffle the visible list again and play it shuffled */
+  /** The side currently on screen (filled by the other side only if empty) */
+  const selectedTracks = side === "A" ? a.tracks : b.tracks;
+  const selectedSide: Side = selectedTracks.length ? side : side === "A" ? "B" : "A";
+
+  /** Shuffle the visible (selected) side only, and play it shuffled */
   const onShuffle = () => {
     orderRef.current = {};
     setSeed(Math.floor(Math.random() * 1_000_000_000));
-    playShuffled(all);
+    playShuffled(selectedTracks.length ? selectedTracks : all);
   };
 
   const renderSide = (which: Side, state: SideState, retry: () => void) => (
@@ -460,7 +478,7 @@ export function TapeView({ tape }: { tape: Tape }) {
       >
         {tape.live !== "radio" && (
           <>
-            <HeadButton color={tape} solid disabled={!all.length} onClick={() => play(a.tracks.length ? "A" : "B", 0)}>
+            <HeadButton color={tape} solid disabled={!all.length} onClick={() => play(selectedSide, 0)}>
               <PlayIcon size={17} weight="fill" />
               <span>Play</span>
             </HeadButton>

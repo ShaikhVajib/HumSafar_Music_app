@@ -1,6 +1,7 @@
 import type { Track } from "../types";
 import { cleanTitle, plain } from "./format";
 import { getJson, hedge, HttpError } from "./net";
+import { officialScore } from "./relevance";
 import { read, write } from "./storage";
 
 /**
@@ -38,6 +39,7 @@ function toTrack(id: string, rawTitle: string, channel: string, duration: number
     title,
     fullTitle: rawTitle,
     artist,
+    channel,
     duration: duration > 0 ? duration : undefined,
     art: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
     link: `https://www.youtube.com/watch?v=${id}`,
@@ -212,6 +214,9 @@ function fit(candidate: Track, wanted: Track, rank: number): number {
   if (hits < 0.6) score -= 60;
   const artist = plain(leadArtist(wanted.artist));
   if (artist && text.includes(artist)) score += 20;
+  // The real owner's upload (Topic/VEVO/label/the singer's own channel)
+  // beats a random channel's copy of the same-named song.
+  score += Math.max(-20, Math.min(30, officialScore(candidate) * 0.4));
   if (wanted.film && text.includes(plain(wanted.film))) score += 12;
   if (WRONG_VERSION.test(text) && !WRONG_VERSION.test(plain(wanted.title))) score -= 40;
   if (wanted.duration && candidate.duration) {

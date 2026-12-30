@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES } from "../data/categories";
 import { RECITERS, type Reciter } from "../data/reciters";
 import { SURAH_NAMES } from "../lib/quran";
-import { HITS_BY, type HitsPerson } from "../data/hitsby";
+import { allHitsPeople, customHitId, type HitsPerson } from "../data/hitsby";
 import { ALL_TAPES, type Tape } from "../data/tapes";
 import { clock, shuffled } from "../lib/format";
 import { buildUpNextMix } from "../lib/suggest";
@@ -31,7 +31,7 @@ import type { Track } from "../types";
 import { cn } from "../utils/cn";
 import { useLibrary } from "../store/library";
 import { playFrom, toggle, usePlayer, useProgress } from "../store/player";
-import { togglePinStation, usePrefs } from "../store/prefs";
+import { addCustomHit, removeCustomHit, toggleHiddenHit, togglePinStation, usePrefs } from "../store/prefs";
 import { Artwork } from "./Artwork";
 import { PARA_NAMES } from "./QuranView";
 import { CATEGORY_ICON } from "./CategoriesView";
@@ -119,7 +119,19 @@ export function HitsFace({ person }: { person: HitsPerson }) {
   return (
     <a href={href.hitsBy(person.id)} aria-label={`Hits by ${person.name}`} className="group w-[104px] flex-none snap-start text-center">
       <span className="relative mx-auto block size-[84px] overflow-hidden rounded-full shadow-[0_10px_24px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.06]">
-        <img src={person.face} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+        {person.face ? (
+          <img src={person.face} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+        ) : (
+          <span
+            className="grid size-full place-items-center transition-transform duration-300 group-hover:scale-105"
+            style={{ background: `linear-gradient(145deg, ${person.color.bg}, ${person.color.deep})`, color: person.color.fg }}
+            aria-hidden="true"
+          >
+            <span className="text-[26px] font-black">
+              {person.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+            </span>
+          </span>
+        )}
       </span>
       <span className="mt-2 line-clamp-2 block min-h-[34px] text-[14px] leading-tight font-semibold">{person.name}</span>
       <span className="mt-0.5 block text-[12px] leading-tight text-ink-2">{person.kind === "actor" ? "Film hits" : "Own voice"}</span>
@@ -360,6 +372,12 @@ export function HomeView() {
   const liked = useLibrary((s) => s.liked);
   const hidden = usePrefs((s) => s.hidden);
   const pinnedStations = usePrefs((s) => s.pinnedStations);
+  const hiddenHits = usePrefs((s) => s.hiddenHits);
+  const customHits = usePrefs((s) => s.customHits);
+  const [editingHits, setEditingHits] = useState(false);
+  const [newHitName, setNewHitName] = useState("");
+  const visibleHits = allHitsPeople(customHits, hiddenHits);
+  const editableHits = allHitsPeople(customHits, []);
   /** Only Islamic left switched on: Home turns Quran-first (see sections below) */
   const onlyIslamic =
     CATEGORIES.filter((c) => !hidden.includes(c.id)).length === 1 && !hidden.includes("islamic");
@@ -559,12 +577,102 @@ export function HomeView() {
       )}
 
       <div className="mt-7">
-        <Section title={onlyIslamic ? "Islamic Reciters" : "Hits By"}>
+        <Section
+          title={onlyIslamic ? "Islamic Reciters" : "Hits By"}
+          action={
+            !onlyIslamic ? (
+              <button
+                type="button"
+                onClick={() => setEditingHits((v) => !v)}
+                aria-expanded={editingHits}
+                className="min-h-9 flex-none rounded-full bg-white px-3.5 pt-0.5 text-[13.5px] font-bold text-ink shadow-[0_2px_8px_rgb(28_28_30/0.08)] ring-1 ring-ink/10 transition-transform active:scale-95"
+              >
+                {editingHits ? "Done" : "Edit"}
+              </button>
+            ) : undefined
+          }
+        >
           <RowTrack>
             {onlyIslamic
               ? RECITERS.map((r) => <ReciterFace key={r.name} reciter={r} />)
-              : HITS_BY.map((p) => <HitsFace key={p.id} person={p} />)}
+              : visibleHits.map((p) => <HitsFace key={p.id} person={p} />)}
           </RowTrack>
+          {editingHits && !onlyIslamic && (
+            <div className="mx-5 mt-3 rounded-[20px] bg-white p-4 shadow-[0_10px_28px_rgb(28_28_30/0.07)] ring-1 ring-black/[0.04] md:mx-6">
+              <p className="text-[14px] leading-snug text-ink-2">
+                Choose who appears in Hits By. Hide anyone you do not want, or add your own singer or actor.
+              </p>
+              <form
+                className="mt-3 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newHitName.trim()) return;
+                  addCustomHit(newHitName);
+                  setNewHitName("");
+                }}
+              >
+                <input
+                  value={newHitName}
+                  onChange={(e) => setNewHitName(e.target.value)}
+                  placeholder="Add a name — e.g. Amitabh Bachchan"
+                  aria-label="Name to add to Hits By"
+                  className="min-h-11 min-w-0 flex-1 rounded-full bg-ink/[0.05] px-4 text-[15px] ring-1 ring-ink/10 outline-none focus:ring-accent"
+                />
+                <button
+                  type="submit"
+                  disabled={newHitName.trim().length < 2}
+                  className="min-h-11 flex-none rounded-full bg-accent px-4 text-[14.5px] font-bold text-white transition-all hover:bg-accent-deep active:scale-[0.97] disabled:opacity-45"
+                >
+                  Add
+                </button>
+              </form>
+              <ul className="mt-2 divide-y divide-ink/[0.06]">
+                {editableHits.map((person) => {
+                  const isHidden = hiddenHits.includes(person.id);
+                  const isCustom = customHits.some((n) => customHitId(n) === person.id);
+                  return (
+                    <li key={person.id} className="flex items-center gap-3 py-2.5">
+                      {person.face ? (
+                        <img src={person.face} alt="" className="size-10 flex-none rounded-full object-cover ring-1 ring-black/[0.06]" />
+                      ) : (
+                        <span
+                          className="grid size-10 flex-none place-items-center rounded-full text-[13px] font-black"
+                          style={{ background: `linear-gradient(145deg, ${person.color.bg}, ${person.color.deep})`, color: person.color.fg }}
+                          aria-hidden="true"
+                        >
+                          {person.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className={`block truncate text-[15px] font-bold ${isHidden ? "text-ink-2 line-through" : ""}`}>{person.name}</span>
+                        <span className="block text-[12px] text-ink-2">
+                          {isCustom ? "Added by you" : person.kind === "actor" ? "Film hits" : "Own voice"}
+                          {isHidden ? " · hidden" : ""}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleHiddenHit(person.id)}
+                        aria-pressed={!isHidden}
+                        className="min-h-9 flex-none rounded-full bg-ink/[0.05] px-3 text-[13px] font-bold ring-1 ring-ink/10 transition-transform active:scale-95"
+                      >
+                        {isHidden ? "Show" : "Hide"}
+                      </button>
+                      {isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => removeCustomHit(person.name)}
+                          className="min-h-9 flex-none rounded-full bg-red-50 px-3 text-[13px] font-bold text-red-600 ring-1 ring-red-200 transition-transform active:scale-95"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </Section>
       </div>
 

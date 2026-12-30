@@ -20,9 +20,9 @@ for (const [name, viewport] of shots) {
 
   await page.goto(`${BASE}/#/category/islamic`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: /30 parts/ }).first().click();
+  await page.getByRole("button", { name: /30 Juz/ }).first().click();
   await page.waitForTimeout(1000);
-  await page.getByRole("button", { name: "1", exact: true }).first().click();
+  await page.getByRole("button", { name: /Juz 1:/ }).first().click();
   await page.waitForTimeout(9000);
   await page.screenshot({ path: `/home/user/music-app/test/shot-${name}-quran.png` });
   await page.close();

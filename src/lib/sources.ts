@@ -1,5 +1,6 @@
 import type { Side, Track } from "../types";
 import { plain } from "./format";
+import { isReligiousTrack } from "./relevance";
 import { getJson } from "./net";
 
 const enc = encodeURIComponent;
@@ -302,7 +303,7 @@ export const isGhazal = (t: Track) => {
   return hay.includes("ghazal") || GHAZAL_VOICES.test(hay);
 };
 
-/** Sher-o-Shayari keeps only shayari / sher / poetry tracks, not plain songs that share a word */
+/** Shayari keeps only shayari / verses / poetry tracks, not plain songs that share a word */
 export const isShayari = (t: Track) => /shayar|sher o|poetry|mushaira/.test(`${t.title} ${t.artist} ${t.film ?? ""}`.toLowerCase());
 
 /** The exact calming videos pinned to the front of Relaxing & Soul */
@@ -409,7 +410,7 @@ async function loadSide(kind: "charts" | "radio" | "free" | "bgm" | "lofi" | "ca
     const lists =
       side === "A"
         ? await gather([searchItunes("lofi songs", undefined, 30), searchItunes("lofi english songs", undefined, 25)])
-        : await gather([searchItunes("lofi hindi songs", undefined, 30), searchItunes("lofi covers", undefined, 25)]);
+        : await gather([searchItunes("lofi bollywood songs", undefined, 30), searchItunes("lofi covers", undefined, 25)]);
     return weave(lists).slice(0, 24);
   }
   if (kind === "calm") {
@@ -438,13 +439,13 @@ async function loadSide(kind: "charts" | "radio" | "free" | "bgm" | "lofi" | "ca
     return weave(lists).filter(isGhazal).slice(0, 24);
   }
   if (kind === "shayari") {
-    // Sher-o-Shayari: spoken sher and shayari tracks only
+    // Shayari: spoken verses and poetry tracks only
     const lists =
       side === "A"
         ? await gather([
             searchItunes("shayari", undefined, 30),
-            searchItunes("Sher o Shayari", undefined, 25),
-            searchItunes("hindi shayari", undefined, 25),
+            searchItunes("urdu shayari", undefined, 25),
+            searchItunes("shayari poetry", undefined, 25),
           ])
         : await gather([
             searchItunes("romantic shayari", undefined, 30),
@@ -456,7 +457,7 @@ async function loadSide(kind: "charts" | "radio" | "free" | "bgm" | "lofi" | "ca
   if (kind === "radio") {
     if (side === "A") {
       // Bollywood side: Gujarat stations first (the Bollywood ones at the
-      // very top), then the rest of Bollywood and Hindi radio
+      // very top), then the rest of Bollywood and Indian radio
       const lists = await gather([
         stations("countrycode=IN&state=Gujarat"),
         stations("name=Surat"),
@@ -491,7 +492,7 @@ async function loadSide(kind: "charts" | "radio" | "free" | "bgm" | "lofi" | "ca
     return weave(lists).slice(0, 24);
   }
   if (side === "A") {
-    const lists = await gather(["bollywood", "punjabi", "hindi", "bhangra", "indian", "sitar", "sufi"].map((q) => searchAudius(q)));
+    const lists = await gather(["bollywood", "punjabi", "urdu", "bhangra", "indian", "sitar", "sufi"].map((q) => searchAudius(q)));
     return weave(lists)
       .filter((t) => DESI.test(`${t.title} ${t.artist}`))
       .slice(0, 25);
@@ -508,8 +509,12 @@ export function liveSide(kind: "charts" | "radio" | "free" | "bgm" | "lofi" | "c
   const hit = loaded.get(key);
   if (hit && !refresh && Date.now() - hit.at < KEEP_FOR) return hit.job;
   const job = loadSide(kind, side).then((tracks) => {
-    if (!tracks.length) throw new Error("empty");
-    return tracks;
+    // No bhajans/bayans in a long-drive list: religious tracks belong only
+    // to religion categories. Ghazal Night (sufi colour) and radio exempt.
+    const clean =
+      kind === "ghazal" || kind === "radio" ? tracks : tracks.filter((t) => !isReligiousTrack(t));
+    if (!clean.length) throw new Error("empty");
+    return clean;
   });
   loaded.set(key, { at: Date.now(), job });
   job.catch(() => loaded.delete(key));

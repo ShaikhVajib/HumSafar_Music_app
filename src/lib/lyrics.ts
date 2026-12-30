@@ -26,7 +26,7 @@ interface LrcEntry {
   syncedLyrics: string | null;
 }
 
-/** Hindi songs often have lyrics in both scripts */
+/** Songs often have lyrics in both scripts */
 export interface LyricsSet {
   latin: Lyrics | null;
   native: Lyrics | null;

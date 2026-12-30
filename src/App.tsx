@@ -18,7 +18,8 @@ import { SEARCH_FIELD, TopBar } from "./components/TopBar";
 import { TrackMenu } from "./components/TrackMenu";
 import { SplashScreen } from "./components/SplashScreen";
 import { UpdateNotice } from "./components/UpdateNotice";
-import { HITS_BY } from "./data/hitsby";
+import { OfflineScreen } from "./components/OfflineScreen";
+import { findHitsPerson } from "./data/hitsby";
 import { ALL_TAPES, EVERY_TRACK, TAPES } from "./data/tapes";
 import { useRoute } from "./lib/route";
 import { video } from "./lib/youtube-player";
@@ -116,7 +117,7 @@ export default function App() {
   const playing = usePlayer((s) => s.status === "playing");
   const deckOpen = useUi((s) => s.deckOpen);
   const tape = route.name === "tape" ? (ALL_TAPES.find((t) => t.id === route.id) ?? TAPES[0]) : null;
-  const hitsPerson = route.name === "hitsby" ? HITS_BY.find((p) => p.id === route.id) : undefined;
+  const hitsPerson = route.name === "hitsby" ? findHitsPerson(route.id, usePrefs.getState().customHits) : undefined;
 
   usePlayerWarmup();
   useShortcuts();
@@ -196,6 +197,7 @@ export default function App() {
       </div>
       <TrackMenu />
       <Toasts />
+      <OfflineScreen />
       <Dialogs />
       <SplashScreen />
     </>

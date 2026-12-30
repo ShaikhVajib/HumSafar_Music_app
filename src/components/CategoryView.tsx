@@ -2,7 +2,8 @@ import { PlayIcon, ShuffleIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { findCategory, type CategoryPanel } from "../data/categories";
 import { BATCH, loadBatch, seedTracks } from "../lib/categories";
-import { songCount } from "../lib/format";
+import { plain, songCount } from "../lib/format";
+import { isOfficialUpload } from "../lib/relevance";
 import { href } from "../lib/route";
 import { playFrom, playShuffled, toggle, useCurrentTrack, usePlayer } from "../store/player";
 import { usePrefs } from "../store/prefs";
@@ -18,7 +19,7 @@ type Status = "loading" | "ready" | "failed";
 const NO_HIDDEN: string[] = [];
 
 /** Keeps the songs for one category, and asks for twenty more at a time */
-function useSongs(source: { queries: string[] }, seed: Track[], singer: string | null) {
+function useSongs(source: { queries: string[]; categoryId?: string }, seed: Track[], singer: string | null) {
   const [tracks, setTracks] = useState<Track[]>(seed);
   const [status, setStatus] = useState<Status>("loading");
   const [busy, setBusy] = useState(false);
@@ -110,6 +111,17 @@ function Chips({
   );
 }
 
+/** Detailed type filters per category: each one re-asks the services with
+ *  tighter questions (and re-checks the catalogue seeds with the same word) */
+const MOODS: Record<string, string[]> = {
+  bollywood: ["Romantic", "Sad", "Party", "Dance"],
+  punjabi: ["Bhangra", "Romantic", "Sad", "Party"],
+  english: ["Pop", "Romantic", "Sad", "Party"],
+  retro: ["Romantic", "Sad", "Party"],
+  devotional: ["Krishna", "Ram", "Shiva", "Goddess", "Hanuman"],
+  wedding: ["Sangeet", "Baraat", "Haldi", "Reception"],
+};
+
 export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel?: string; sub?: number }) {
   const category = findCategory(id);
   // The store must hand back the same list every time, or the page never settles
@@ -117,6 +129,8 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
   const hiddenPanels = hiddenPanelsMap[id] ?? NO_HIDDEN;
   const [panel, setPanel] = useState<string | null>(panelParam ?? null);
   const [singer, setSinger] = useState<string | null>(null);
+  const [mood, setMood] = useState<string | null>(null);
+  const [officialOnly, setOfficialOnly] = useState(false);
 
   const panels = category?.panels ?? [];
   const visible = panels.filter((p) => !hiddenPanels.includes(p.id));
@@ -127,19 +141,43 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
     if (panel && !visible.some((p) => p.id === panel)) setPanel(null);
   }, [panel, hiddenPanels]);
 
-  const source = useMemo(() => active ?? (category ? { queries: category.queries } : { queries: [] }), [active, category]);
+  const source = useMemo(() => {
+    if (mood && category) {
+      return {
+        queries: [
+          `${category.name} ${mood} songs`,
+          `${mood} ${category.name} songs`,
+          `${category.name} ${mood} hits`,
+        ],
+        categoryId: category.id,
+      };
+    }
+    if (active) return { ...active, categoryId: category?.id };
+    return category ? { queries: category.queries, categoryId: category.id } : { queries: [] as string[] };
+  }, [active, category, mood]);
   const seed = useMemo(() => {
-    const all = category ? seedTracks(category) : [];
+    let all = category ? seedTracks(category) : [];
+    // A panel only ever shows its own kind of track from the catalogue too
+    if (active?.seed) {
+      const panelSeed = active.seed;
+      all = all.filter((t) => panelSeed.test(`${t.title} ${t.artist} ${t.film ?? ""}`));
+    }
+    if (mood) {
+      const word = plain(mood);
+      all = all.filter((t) => plain(`${t.title} ${t.artist} ${t.film ?? ""}`).includes(word));
+    }
     if (!singer) return all;
     const name = singer.toLowerCase();
     return all.filter((t) => `${t.title} ${t.artist}`.toLowerCase().includes(name));
-  }, [category, singer]);
+  }, [category, singer, active, mood]);
 
   const { tracks, status, busy, more, retry } = useSongs(source, seed, singer);
+  /** What the listener actually sees/plays after the detailed filters */
+  const shownTracks = officialOnly ? tracks.filter((t) => isOfficialUpload(t)) : tracks;
 
   const current = useCurrentTrack();
   const running = usePlayer((s) => s.status === "playing");
-  const onHere = Boolean(current && tracks.some((t) => t.id === current.id));
+  const onHere = Boolean(current && shownTracks.some((t) => t.id === current.id));
 
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -200,8 +238,8 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
             <button
               type="button"
-              disabled={!tracks.length}
-              onClick={() => playFrom(tracks, 0)}
+              disabled={!shownTracks.length}
+              onClick={() => playFrom(shownTracks, 0)}
               className="flex min-h-11 items-center gap-2 rounded-full bg-accent px-6 text-[16px] font-bold text-white shadow-[0_8px_22px_rgb(250_45_72/0.4)] hover:bg-accent-deep disabled:opacity-45"
             >
               <PlayIcon size={16} weight="fill" />
@@ -209,15 +247,15 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
             </button>
             <button
               type="button"
-              disabled={!tracks.length}
-              onClick={() => playShuffled(tracks)}
+              disabled={!shownTracks.length}
+              onClick={() => playShuffled(shownTracks)}
               className="flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[16px] font-bold text-ink shadow-[0_2px_10px_rgb(0_0_0/0.08)] ring-1 ring-ink/10 hover:bg-ink/5 disabled:opacity-45"
             >
               <ShuffleIcon size={16} weight="bold" />
               <span>Shuffle</span>
             </button>
             <span className="text-[14.5px] font-semibold text-ink-2">
-              {status === "loading" ? "Loading…" : songCount(tracks)}
+              {status === "loading" ? "Loading…" : songCount(shownTracks)}
             </span>
           </div>
         )}
@@ -231,6 +269,7 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
             value={panel === null ? "all" : panel}
             onPick={(next) => {
               setSinger(null);
+              setMood(null);
               setPanel(next === "all" ? null : next);
             }}
           />
@@ -255,6 +294,24 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
             />
           )}
 
+          {MOODS[category.id] && (
+            <Chips
+              label="Type"
+              items={[{ id: "all", name: "All types" }, ...(MOODS[category.id] ?? []).map((m) => ({ id: m, name: m }))]}
+              value={mood ?? "all"}
+              onPick={(next) => {
+                setSinger(null);
+                setMood(next === "all" ? null : next);
+              }}
+            />
+          )}
+          <Chips
+            label="Uploads"
+            items={[{ id: "official", name: "Official uploads only" }]}
+            value={officialOnly ? "official" : null}
+            onPick={() => setOfficialOnly((v) => !v)}
+          />
+
           <div className="px-4 pt-5 @min-[640px]:px-6">
             <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_2px_14px_rgb(0_0_0/0.06)]">
               {status === "loading" && <WaitingRows count={6} label={`Loading ${category.name}`} />}
@@ -272,12 +329,17 @@ export function CategoryView({ id, panel: panelParam, sub }: { id: string; panel
                 />
               )}
 
-              {tracks.length > 0 && (
+              {shownTracks.length > 0 && (
                 <ol>
-                  {tracks.map((t, i) => (
-                    <TrackRow key={t.id} track={t} onPlay={() => (current?.id === t.id ? toggle() : playFrom(tracks, i))} />
+                  {shownTracks.map((t, i) => (
+                    <TrackRow key={t.id} track={t} onPlay={() => (current?.id === t.id ? toggle() : playFrom(shownTracks, i))} />
                   ))}
                 </ol>
+              )}
+              {status === "ready" && tracks.length > 0 && shownTracks.length === 0 && (
+                <p className="px-4 py-3 text-[14.5px] text-ink-2">
+                  No official uploads among the loaded songs yet — load more, or turn off “Official uploads only”.
+                </p>
               )}
             </div>
 

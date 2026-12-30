@@ -2,6 +2,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { go, href } from "../lib/route";
 import { createPlaylist, renamePlaylist, useLibrary } from "../store/library";
+import { useCurrentTrack } from "../store/player";
 import { closeDialog, dismissToast, toast, useUi } from "../store/ui";
 
 function Modal({ title, children }: { title: string; children: ReactNode }) {
@@ -110,11 +111,18 @@ export function Dialogs() {
 
 export function Toasts() {
   const toasts = useUi((s) => s.toasts);
+  // Float above the tab bar and mini player while a track is loaded, so a
+  // toast never covers the bottom play bar.
+  const hasTrack = useCurrentTrack() != null;
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 deck:right-[380px] deck:bottom-6 deck:left-[268px]"
+      className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-center gap-2 deck:right-[380px] deck:bottom-6 deck:left-[268px] ${
+        hasTrack
+          ? "bottom-[calc(182px+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(80px+env(safe-area-inset-bottom))]"
+      }`}
     >
       {toasts.map((t) => (
         <div key={t.id} className="pop pointer-events-auto flex min-h-12 max-w-[460px] items-center gap-4 rounded-full bg-ink py-2 pr-3 pl-5 text-[15.5px] font-semibold text-paper shadow-[0_10px_30px_rgb(0_0_0/0.35)]">

@@ -4,6 +4,7 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   CornersOutIcon,
+  DotsThreeIcon,
   DotsThreeVerticalIcon,
   FastForwardIcon,
   HeartIcon,
@@ -23,13 +24,14 @@ import {
   RadioIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { clock, SOURCE_NAME, spokenTime } from "../lib/format";
-import { suggestAfter } from "../lib/suggest";
+import { generateFromContext, suggestAfter } from "../lib/suggest";
 import { video } from "../lib/youtube-player";
 import { toggleLike, useIsLiked, useLibrary } from "../store/library";
 import type { Track } from "../types";
 import {
+  appendToQueue,
   clearUpcoming,
   cycleRepeat,
   jumpTo,
@@ -80,18 +82,48 @@ function Stage() {
   }, []);
 
 
-  // Point on the rounded-rectangle border at this progress (0..1), clockwise from the top-left
+  // Point on the rounded-rectangle border at this progress (0..1), clockwise
+  // from where the SVG rect path starts (top edge, just after the top-left
+  // corner), following the corner arcs so the dot stays on the drawn line.
   const dotAt = (p: number) => {
     const o = 1.6;
     const side = 96.8;
-    let d = Math.min(1, Math.max(0, p)) * 4 * side;
-    if (d < side) return { x: o + d, y: o };
-    d -= side;
-    if (d < side) return { x: o + side, y: o + d };
-    d -= side;
-    if (d < side) return { x: o + side - d, y: o + side };
-    d -= side;
-    return { x: o, y: o + side - d };
+    const r = 8;
+    const straight = side - 2 * r;
+    const arc = (Math.PI / 2) * r;
+    const total = 4 * straight + 4 * arc;
+    let d = Math.min(1, Math.max(0, p)) * total;
+    const past = (len: number) => {
+      if (d < len) return false;
+      d -= len;
+      return true;
+    };
+    // top edge, left -> right
+    if (!past(straight)) return { x: o + r + d, y: o };
+    // top-right corner arc, -90deg -> 0deg around (o+side-r, o+r)
+    if (!past(arc)) {
+      const a = -Math.PI / 2 + (d / arc) * (Math.PI / 2);
+      return { x: o + side - r + r * Math.cos(a), y: o + r + r * Math.sin(a) };
+    }
+    // right edge, top -> bottom
+    if (!past(straight)) return { x: o + side, y: o + r + d };
+    // bottom-right corner arc, 0deg -> 90deg around (o+side-r, o+side-r)
+    if (!past(arc)) {
+      const a = (d / arc) * (Math.PI / 2);
+      return { x: o + side - r + r * Math.cos(a), y: o + side - r + r * Math.sin(a) };
+    }
+    // bottom edge, right -> left
+    if (!past(straight)) return { x: o + side - r - d, y: o + side };
+    // bottom-left corner arc, 90deg -> 180deg around (o+r, o+side-r)
+    if (!past(arc)) {
+      const a = Math.PI / 2 + (d / arc) * (Math.PI / 2);
+      return { x: o + r + r * Math.cos(a), y: o + side - r + r * Math.sin(a) };
+    }
+    // left edge, bottom -> top
+    if (!past(straight)) return { x: o, y: o + side - r - d };
+    // top-left corner arc, 180deg -> 270deg around (o+r, o+r)
+    const a = Math.PI + (d / arc) * (Math.PI / 2);
+    return { x: o + r + r * Math.cos(a), y: o + r + r * Math.sin(a) };
   };
   const dot = dotAt(progress);
 
@@ -107,7 +139,7 @@ function Stage() {
           {/* Taps fall through to the frame itself: where the host page allows
               no programmatic autoplay, only a tap inside the frame can start it. */}
           <div className="relative aspect-square w-[88%] min-[70rem]:h-[94%] min-[70rem]:w-auto">
-            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
+            <svg viewBox="-3 -3 106 106" className="absolute inset-0 size-full" aria-hidden="true">
               <defs>
                 <linearGradient id="art-trace-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100">
                   <stop offset="0" stopColor="#f32f5d" />
@@ -225,67 +257,237 @@ function MiniBar() {
   const preview = usePlayer((s) => s.preview);
   const { position, duration } = useProgress();
   const tint = useDominantColor(track?.art);
+  // Drag the pill left or right to shrink it to a small floating bubble
+  // docked on that side; drag the bubble across to move it, tap it to
+  // bring the full pill back.
+  const [dock, setDock] = useState<"left" | "right" | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [bubbleX, setBubbleX] = useState(0);
+  const dragRef = useRef<{ moved: boolean } | null>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const swallowRef = useRef(false);
+
   if (!track) return null;
   const busy = status === "playing" || status === "loading";
   const live = track.source === "radio";
   const share = duration ? Math.min(1, position / duration) : 0;
   const rgb: [number, number, number] = tint ?? [232, 72, 84];
   const ink: [number, number, number] = [16, 18, 24];
-  return (
-    <div
-      className="deck-mini absolute inset-x-3 top-[6px] flex h-[90px] flex-col justify-center gap-[6px] rounded-[24px] px-3 pt-[6px] pb-[8px] text-white ring-1 ring-white/25"
-      style={{
-        background: `linear-gradient(118deg, rgb(${mixRgb(rgb, ink, 0.62)}) 0%, rgb(${mixRgb(rgb, ink, 0.36)}) 58%, rgb(${mixRgb(rgb, ink, 0.52)}) 135%)`,
-      }}
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
+  const bg = `linear-gradient(118deg, rgb(${mixRgb(rgb, ink, 0.62)}) 0%, rgb(${mixRgb(rgb, ink, 0.36)}) 58%, rgb(${mixRgb(rgb, ink, 0.52)}) 135%)`;
+
+  const startDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current) return;
+    const startX = e.clientX;
+    const state = { moved: false };
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > 8) state.moved = true;
+      if (state.moved) setDragX(dx);
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > 8) swallowRef.current = true;
+      if (dx > 64) setDock("right");
+      else if (dx < -64) setDock("left");
+      setDragX(0);
+      dragRef.current = null;
+    };
+    dragRef.current = state;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  const swallowClickAfterDrag = (e: ReactMouseEvent) => {
+    if (swallowRef.current) {
+      swallowRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  const startSeekDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const el = progressRef.current;
+    if (!el || !duration) return;
+    const ratioAt = (clientX: number) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    };
+    seek(ratioAt(e.clientX) * duration);
+    const move = (ev: PointerEvent) => seek(ratioAt(ev.clientX) * duration);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  // Minimized bubble: artwork thumb with a progress sliver, docked on the
+  // left or right edge. Drag it across to move it; tap to expand
+  if (dock) {
+    const startBubbleDrag = (e: ReactPointerEvent<HTMLButtonElement>) => {
+      swallowRef.current = false;
+      const startX = e.clientX;
+      const vw = window.innerWidth;
+      const lo = dock === "right" ? -(vw - 64) : -4;
+      const hi = dock === "right" ? 4 : vw - 64;
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX;
+        if (Math.abs(dx) > 8) setBubbleX(Math.min(hi, Math.max(lo, dx)));
+      };
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        const dx = ev.clientX - startX;
+        setBubbleX(0);
+        if (dx > 48) {
+          setDock("right");
+          swallowRef.current = true;
+        } else if (dx < -48) {
+          setDock("left");
+          swallowRef.current = true;
+        } else if (Math.abs(dx) > 8) {
+          swallowRef.current = true;
+        } else {
+          setDock(null);
+          swallowRef.current = true;
+        }
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    return (
+      <button
+        type="button"
+        onPointerDown={startBubbleDrag}
+        onClick={(e) => {
+          if (swallowRef.current) {
+            swallowRef.current = false;
+            e.preventDefault();
+            return;
+          }
+          setDock(null);
+        }}
+        aria-label={`Show mini player: ${track.title}`}
+        className={`deck-mini absolute top-[6px] ${dock === "left" ? "left-3" : "right-3"} size-[52px] touch-none overflow-hidden rounded-full shadow-[0_8px_20px_rgb(0_0_0/0.35)] ring-2 ring-white/60 transition-transform active:scale-90`}
+        style={{
+          transform: bubbleX ? `translateX(${bubbleX}px)` : undefined,
+          transition: bubbleX ? "none" : undefined,
+        }}
+      >
         {track.art ? (
-          <img src={track.art} alt="" className="size-[56px] flex-none translate-y-[10px] rounded-[16px] object-cover ring-1 ring-white/30" />
+          <img src={track.art} alt="" draggable={false} className="size-full object-cover" />
         ) : (
-          <span className="grid size-[56px] flex-none translate-y-[10px] place-items-center rounded-[16px] bg-white/20 ring-1 ring-white/30" aria-hidden="true">
+          <span className="grid size-full place-items-center text-white" style={{ background: bg }}>
             {live ? <RadioIcon size={22} weight="fill" /> : <MusicNotesIcon size={22} weight="fill" />}
           </span>
         )}
-        <button type="button" onClick={openDeck} className="min-w-0 flex-1 self-stretch text-left leading-tight" aria-label={`Open the player: ${track.title}`}>
+        {busy && duration > 0 && (
+          <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/40" aria-hidden="true">
+            <span className="block h-full bg-gradient-to-r from-[#f32f5d] to-[#ff9500]" style={{ width: `${share * 100}%` }} />
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className="deck-mini absolute inset-x-4 top-[6px] flex h-[92px] flex-col overflow-hidden rounded-[24px] px-4 pt-2 pb-2 text-white shadow-[0_12px_32px_rgb(0_0_0/0.35)] ring-1 ring-white/25 select-none"
+      style={{
+        background: bg,
+        transform: dragX ? `translateX(${dragX}px)` : undefined,
+        transition: dragX ? "none" : "transform 0.25s ease",
+        touchAction: "pan-y",
+      }}
+      onPointerDown={startDrag}
+      onClickCapture={swallowClickAfterDrag}
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 items-center gap-2.5">
+        {track.art ? (
+          <img src={track.art} alt="" draggable={false} className="size-[46px] flex-none rounded-[12px] object-cover ring-1 ring-white/30" />
+        ) : (
+          <span className="grid size-[46px] flex-none place-items-center rounded-[12px] bg-white/20 ring-1 ring-white/30" aria-hidden="true">
+            {live ? <RadioIcon size={21} weight="fill" /> : <MusicNotesIcon size={21} weight="fill" />}
+          </span>
+        )}
+        <button type="button" onClick={openDeck} className="min-w-0 flex-1 text-left leading-tight" aria-label={`Open the player: ${track.title}`}>
           <span className="block truncate text-[15px] font-bold drop-shadow-[0_1px_2px_rgb(0_0_0/0.35)]">{track.title}</span>
-          <span className="mt-0.5 block truncate text-[12.5px] text-white/75">
+          <span className="mt-0.5 block truncate text-[12px] text-white/75">
             {status === "loading" ? "Loading" : status === "error" ? "Won't play right now" : preview ? "30-second preview" : track.artist}
           </span>
         </button>
         <button
           type="button"
+          onClick={() => previous()}
+          aria-label="Previous song"
+          className="grid size-9 flex-none place-items-center text-white/85 transition-transform active:scale-90"
+        >
+          <SkipBackIcon size={19} weight="fill" />
+        </button>
+        <button
+          type="button"
           onClick={toggle}
           aria-label={busy ? "Pause" : "Play"}
-          className="grid size-12 flex-none place-items-center rounded-full bg-white text-ink transition-transform active:scale-90"
+          className="grid size-11 flex-none place-items-center rounded-full bg-[linear-gradient(135deg,#fa2d48_0%,#ff9500_130%)] text-white shadow-[0_6px_16px_rgb(250_45_72/0.45)] transition-transform active:scale-90"
         >
           {busy ? <PauseIcon size={19} weight="fill" className={status === "loading" ? "waiting" : undefined} /> : <PlayIcon size={19} weight="fill" className="translate-x-[1px]" />}
         </button>
-        <button type="button" onClick={() => next()} aria-label="Next song" className="grid size-10 flex-none place-items-center text-white/90 transition-transform active:scale-90">
-          <SkipForwardIcon size={21} weight="fill" />
+        <button
+          type="button"
+          onClick={() => next()}
+          aria-label="Next song"
+          className="grid size-9 flex-none place-items-center text-white/85 transition-transform active:scale-90"
+        >
+          <SkipForwardIcon size={19} weight="fill" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => openMenu({ track, anchor: e.currentTarget })}
+          aria-label="More options"
+          className="grid size-9 flex-none place-items-center text-white/85 transition-transform active:scale-90"
+        >
+          <DotsThreeIcon size={21} weight="bold" />
         </button>
       </div>
-      {live ? (
-        <p className="flex items-center gap-1.5 pl-[66px] text-[10px] font-bold tracking-[0.16em] text-white/70 uppercase">
-          <span className="size-1.5 animate-pulse rounded-full bg-red-400" aria-hidden="true" />
-          Live radio
-        </p>
-      ) : (
-        duration > 0 && (
-          <div className="flex items-center gap-2 pr-1 pl-[66px]" aria-hidden="true">
-            <span className="w-8 flex-none text-[11px] font-semibold text-white/90 tabular-nums">{clock(position)}</span>
-            <span className="h-[4px] min-w-0 flex-1 overflow-hidden rounded-full bg-white/25">
+      {!live && duration > 0 && (
+        <div className="mt-1 flex-none">
+          <div
+            ref={progressRef}
+            role="slider"
+            tabIndex={-1}
+            aria-label="Position in song"
+            aria-valuemin={0}
+            aria-valuemax={Math.floor(duration)}
+            aria-valuenow={Math.floor(position)}
+            aria-valuetext={`${spokenTime(position)} of ${spokenTime(duration)}`}
+            className="relative h-[12px] cursor-pointer touch-none"
+            onPointerDown={startSeekDrag}
+          >
+            <span className="absolute inset-x-0 top-1/2 h-[4px] -translate-y-1/2 overflow-hidden rounded-full bg-white/25" aria-hidden="true">
               <span
-              className="block h-full rounded-full transition-[width] duration-300"
-              style={{
-                width: `${share * 100}%`,
-                backgroundImage: "linear-gradient(90deg, #f32f5d, #ff9500)",
-                backgroundSize: share > 0 ? `${100 / share}% 100%` : undefined,
-              }}
-            />
+                className="block h-full rounded-full"
+                style={{ width: `${share * 100}%`, backgroundImage: "linear-gradient(90deg, #f32f5d, #ff9500)" }}
+              />
             </span>
-            <span className="w-8 flex-none text-right text-[11px] text-white/60 tabular-nums">{clock(duration)}</span>
+            <span
+              className="absolute top-1/2 size-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[linear-gradient(135deg,#fa2d48,#ff9500)] shadow-[0_1px_6px_rgb(0_0_0/0.45)] ring-2 ring-white/70"
+              style={{ left: `${share * 100}%` }}
+              aria-hidden="true"
+            />
           </div>
-        )
+          <div className="mt-[2px] flex items-center justify-between text-[10px] leading-none font-semibold text-white/60 tabular-nums" aria-hidden="true">
+            <span>{clock(position)}</span>
+            <span>{clock(duration)}</span>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -577,6 +779,17 @@ function NextUpPreview({ onSeeAll, onLyrics }: { onSeeAll: () => void; onLyrics:
   const currentId = queue[index]?.track.id;
   const [suggestions, setSuggestions] = useState<Track[]>([]);
   const [suggestedFor, setSuggestedFor] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+
+  /** Grows a fresh list from this song's own list and queues it behind */
+  const generateMore = async () => {
+    const cur = queue[index]?.track;
+    if (!cur || generating) return;
+    setGenerating(true);
+    const list = await generateFromContext(cur, queue.map((q) => q.track), new Set(queue.map((q) => q.track.id)));
+    setGenerating(false);
+    if (list.length) appendToQueue(list);
+  };
 
   // Queue finished: suggest what to play next from the listener's own patterns
   // (their top artists), excluding the queue and recent plays.
@@ -587,7 +800,7 @@ function NextUpPreview({ onSeeAll, onLyrics }: { onSeeAll: () => void; onLyrics:
     if (!cur || cur.source === "radio" || cur.source === "quran") return;
     let alive = true;
     const { recent, liked } = useLibrary.getState();
-    suggestAfter(cur, recent, liked, new Set(s.queue.map((q) => q.track.id))).then(
+    suggestAfter(cur, recent, liked, new Set(s.queue.map((q) => q.track.id)), s.queue.map((q) => q.track)).then(
       (list) => {
         if (alive) {
           setSuggestions(list);
@@ -650,7 +863,7 @@ function NextUpPreview({ onSeeAll, onLyrics }: { onSeeAll: () => void; onLyrics:
         </div>
       ) : suggestions.length > 0 && suggestedFor === currentId ? (
         <>
-          <p className="pt-3 text-[13.5px] font-semibold text-ondeck-2">Suggested from your listening</p>
+          <p className="pt-3 text-[13.5px] font-semibold text-ondeck-2">More from this list</p>
           <div className="mt-2 flex items-center gap-3">
             <button
               type="button"
@@ -675,9 +888,21 @@ function NextUpPreview({ onSeeAll, onLyrics }: { onSeeAll: () => void; onLyrics:
           </div>
         </>
       ) : (
-        <p className="pt-3 text-[15px] text-ondeck-2">
-          {index < 0 ? "Songs you play line up here." : "Nothing lined up after this song."}
-        </p>
+        <div className="pt-3">
+          <p className="text-[15px] text-ondeck-2">
+            {index < 0 ? "Songs you play line up here." : "Nothing lined up after this song."}
+          </p>
+          {index >= 0 && (
+            <button
+              type="button"
+              disabled={generating}
+              onClick={generateMore}
+              className="mt-2.5 min-h-10 rounded-full bg-accent px-4 text-[14px] font-bold text-white shadow-[0_6px_16px_rgb(250_45_72/0.35)] transition-all hover:bg-accent-deep active:scale-[0.97] disabled:opacity-50"
+            >
+              {generating ? "Generating…" : "Generate more songs"}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -693,6 +918,17 @@ function QueuePopup({ onClose }: { onClose: () => void }) {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   const upcoming = queue.slice(index + 1);
+  const [generating, setGenerating] = useState(false);
+
+  /** After "Clear queue": builds a new list from the current song's own list */
+  const generateNewList = async () => {
+    const cur = queue[index]?.track;
+    if (!cur || generating) return;
+    setGenerating(true);
+    const list = await generateFromContext(cur, queue.map((q) => q.track), new Set(queue.map((q) => q.track.id)));
+    setGenerating(false);
+    if (list.length) appendToQueue(list);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -787,9 +1023,23 @@ function QueuePopup({ onClose }: { onClose: () => void }) {
             </button>
           </>
         ) : (
-          <p className="max-w-[38ch] px-5 pt-2 pb-6 text-[16px] text-ondeck-2">
-            {index < 0 ? "Songs you play line up here." : "Nothing lined up. Choose “Add to queue” in any song’s menu to add more."}
-          </p>
+          <div className="px-5 pt-2 pb-6">
+            <p className="max-w-[38ch] text-[16px] text-ondeck-2">
+              {index < 0
+                ? "Songs you play line up here."
+                : "Nothing lined up. Choose “Add to queue” in any song’s menu, or generate a fresh list from this song."}
+            </p>
+            {index >= 0 && (
+              <button
+                type="button"
+                disabled={generating}
+                onClick={generateNewList}
+                className="mt-4 min-h-11 rounded-full bg-accent px-5 text-[15px] font-bold text-white shadow-[0_6px_16px_rgb(250_45_72/0.35)] transition-all hover:bg-accent-deep active:scale-[0.97] disabled:opacity-50"
+              >
+                {generating ? "Generating your list…" : "Generate new list"}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

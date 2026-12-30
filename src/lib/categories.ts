@@ -1,6 +1,7 @@
 import type { Category } from "../data/categories";
 import { EVERY_TRACK } from "../data/tapes";
 import { shuffled } from "./format";
+import { officialTierShuffle, passesRelevance } from "./relevance";
 import type { Track } from "../types";
 import { searchItunes } from "./sources";
 import { searchYouTube } from "./youtube-search";
@@ -16,20 +17,13 @@ const MODIFIERS = [
   " full song",
   " best songs",
   " new songs",
-  " live",
-  " jukebox",
-  " mashup",
-  " remix",
-  " old",
-  " unplugged",
   " popular",
   " top hits",
-  " non stop",
   " audio",
 ];
 
 /** Singers get a shorter set of words: too many odd words give odd results */
-const SINGER_MODIFIERS = ["", " songs", " playlist", " full song", " best songs", " live", " popular", " new songs"];
+const SINGER_MODIFIERS = ["", " songs", " playlist", " full song", " best songs", " popular", " new songs"];
 
 /** Freshness words, sometimes appended so the same question finds newer uploads */
 const FRESH_WORDS = ["", "", "", " latest", " new", " 2026", " 2025", " trending"];
@@ -40,8 +34,13 @@ const FRESH_WORDS = ["", "", "", " latest", " new", " 2026", " 2025", " trending
  * fetch leads the list (see CategoryView).
  */
 export function seedTracks(category: Category): Track[] {
+  const religious = category.id === "islamic" || category.id === "devotional";
   return shuffled(
-    EVERY_TRACK.filter((t) => category.seed.test(`${t.title} ${t.artist} ${t.film ?? ""}`)),
+    EVERY_TRACK.filter(
+      (t) =>
+        category.seed.test(`${t.title} ${t.artist} ${t.film ?? ""}`) &&
+        passesRelevance(t, { allowReligious: religious, categoryId: category.id }),
+    ),
   );
 }
 
@@ -84,7 +83,7 @@ async function look(query: string, signal?: AbortSignal): Promise<Track[]> {
  * songs, and reopening a category shows a different list every time.
  */
 export async function loadBatch(
-  source: { queries: string[] },
+  source: { queries: string[]; categoryId?: string },
   singer: string | null,
   _batch: number,
   seen: Set<string>,
@@ -94,11 +93,21 @@ export async function loadBatch(
   const asked = new Set<string>();
   const out: Track[] = [];
   let firstQuery = "";
+  // One gate for every batch: the right singer, no religious tracks in a
+  // secular category (and vice versa), no cover/version noise, no drift.
+  const religious = source.categoryId === "islamic" || source.categoryId === "devotional";
+  const relevance = {
+    singer,
+    allowReligious: religious,
+    allowVersions: source.categoryId === "party",
+    categoryId: source.categoryId,
+  };
 
   const take = (tracks: Track[]) => {
     for (const t of tracks) {
       if (out.length >= BATCH) return;
       if (seen.has(t.id)) continue;
+      if (!passesRelevance(t, relevance)) continue;
       seen.add(t.id);
       out.push(t);
     }
@@ -119,5 +128,6 @@ export async function loadBatch(
     const spare = await searchItunes(firstQuery, signal, 25).catch(() => [] as Track[]);
     take(spare);
   }
-  return shuffled(out);
+  // Official uploads (the owner's channel) lead; the rest follow, shuffled.
+  return officialTierShuffle(out);
 }

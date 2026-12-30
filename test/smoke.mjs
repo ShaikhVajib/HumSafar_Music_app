@@ -73,19 +73,19 @@ async function main() {
   await page.waitForTimeout(1500);
   const bayanTab = await page.getByRole("button", { name: "Bayan", exact: true }).count();
   const naatTab = await page.getByRole("button", { name: /Naat/ }).count();
-  const partsTab = await page.getByRole("button", { name: /30 parts/ }).count();
-  const ayatTab = await page.getByRole("button", { name: /Random ayat/ }).count();
+  const partsTab = await page.getByRole("button", { name: /30 Juz/ }).count();
+  const ayatTab = await page.getByRole("button", { name: /Aayaat/ }).count();
   note(`tabs — bayan:${bayanTab} naat:${naatTab} parts:${partsTab} ayat:${ayatTab}`);
   await page.waitForTimeout(5000);
   rows = await page.locator("ol li.row").count();
   note(`bayan songs listed: ${rows}`);
 
   console.log("5. Quran in thirty parts");
-  await page.getByRole("button", { name: /30 parts/ }).first().click();
+  await page.getByRole("button", { name: /30 Juz/ }).first().click();
   await page.waitForTimeout(1200);
   const partButtons = await page.locator('button[aria-pressed]').count();
   note(`part buttons on the grid: ${partButtons}`);
-  await page.getByRole("button", { name: "1", exact: true }).first().click();
+  await page.getByRole("button", { name: /Juz 1:/ }).first().click();
   await page.waitForTimeout(9000);
   const arabic = await page.locator('p[lang="ar"]').count();
   note(`ayat shown with Arabic text: ${arabic}`);
@@ -93,7 +93,7 @@ async function main() {
   note(`translations shown: ${translated}`);
 
   console.log("6. Random ayat");
-  await page.getByRole("button", { name: /Random ayat/ }).first().click();
+  await page.getByRole("button", { name: /Aayaat/ }).first().click();
   await page.waitForTimeout(9000);
   const randomArabic = await page.locator('p[lang="ar"]').count();
   note(`random ayat shown: ${randomArabic}`);

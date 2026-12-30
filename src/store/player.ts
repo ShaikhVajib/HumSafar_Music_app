@@ -3,7 +3,7 @@ import Hls from "hls.js";
 import { artAt, plain, shuffled } from "../lib/format";
 import { countRadioPlay, searchItunes } from "../lib/sources";
 import { read, write } from "../lib/storage";
-import { youtubeAudioUrl } from "../lib/offline";
+import { firstAudioUrl, warmAudioUrl } from "../lib/offline";
 import { PLAYER_UNREACHABLE, video, YT_STATE } from "../lib/youtube-player";
 import { baseTitle, findOnYouTube, leadArtist } from "../lib/youtube-search";
 import type { QueueItem, Track } from "../types";
@@ -169,6 +169,22 @@ function findNextEarly() {
       () => undefined,
     );
   }
+  // A tap on Next/Previous (in-app or from the lock-screen notification)
+  // should start from an already-resolved stream address, not a fresh
+  // network lookup: warm the next two tracks and the previous one while
+  // this one plays. Even with music video on, a warm address makes the
+  // audio fallback instant when the video frame cannot start.
+  for (const step of [1, 2, -1]) {
+    const upcoming = queue[index + step]?.track;
+    if (!upcoming) continue;
+    const id =
+      upcoming.source === "youtube"
+        ? upcoming.sourceId
+        : upcoming.source === "itunes"
+          ? matches[upcoming.id]
+          : "";
+    if (id) warmAudioUrl(id);
+  }
 }
 
 function keepMatch(track: Track, id: string) {
@@ -218,7 +234,20 @@ function armVideoWatchdog(id: string, attempt = 0) {
     const onNewVideo = !frameId || frameId === id;
     if (onNewVideo && frameState === YT_STATE.playing) return;
     if (onNewVideo && frameState === YT_STATE.buffering) {
-      armVideoWatchdog(id, attempt);
+      // Buffering can stall for good while the screen is locked; after a
+      // couple of checks there, hand over to the direct stream instead.
+      if (document.hidden && attempt >= 2) {
+        void streamFallback(currentTrack(), id);
+        return;
+      }
+      armVideoWatchdog(id, document.hidden ? attempt + 1 : attempt);
+      return;
+    }
+    // Locked/backgrounded (the notification Next/Previous case): the frame
+    // stays parked, so a play retry here would only add seconds of
+    // silence. The direct stream plays reliably in the background instead.
+    if (document.hidden) {
+      void streamFallback(currentTrack(), id);
       return;
     }
     // The frame is parked (or never took the new video at all). One fresh
@@ -230,7 +259,7 @@ function armVideoWatchdog(id: string, attempt = 0) {
       return;
     }
     void streamFallback(currentTrack(), id);
-  }, 7000);
+  }, document.hidden ? 2500 : 7000);
 }
 
 /**
@@ -249,18 +278,13 @@ async function streamFallback(track: Track | undefined, videoId: string | null) 
     videoId ?? "",
     track.source === "youtube" ? track.sourceId : "",
     ...(track.backups ?? []),
-  ].filter((id, i, all) => id && all.indexOf(id) === i);
-  for (const id of candidates) {
-    try {
-      const url = await youtubeAudioUrl(id);
-      if (mine !== turn) return;
-      startAudio(url, { note: "Playing audio only — video blocked here" });
-      return;
-    } catch {
-      // try the next upload
-    }
-  }
+  ];
+  const hit = await firstAudioUrl(candidates);
   if (mine !== turn) return;
+  if (hit) {
+    startAudio(hit.url, { note: "Playing audio only — video blocked here" });
+    return;
+  }
   return playPreview(track, "YouTube won’t play here, so this is a 30-second preview.");
 }
 
@@ -404,18 +428,15 @@ async function startAudioFirst(track: Track, ids: string[], start = 0) {
   audio.pause();
   video.pause();
   set({ kind: null, preview: false, status: "loading", note: null });
+  // All uploads of the song race together — the fastest stream wins, so a
+  // slow or dead service no longer adds seconds of silence before playback.
   const candidates = ids.filter((id, i, all) => id && all.indexOf(id) === i);
-  for (const id of candidates) {
-    try {
-      const url = await youtubeAudioUrl(id);
-      if (mine !== turn) return;
-      startAudio(url, { start, videoId: id });
-      return;
-    } catch {
-      // try the next upload, then the embedded player below
-    }
-  }
+  const hit = await firstAudioUrl(candidates);
   if (mine !== turn) return;
+  if (hit) {
+    startAudio(hit.url, { start, videoId: hit.id });
+    return;
+  }
   if (candidates[0]) startVideo(candidates[0], start);
   else giveUp(track);
 }
@@ -808,6 +829,26 @@ export function enqueue(track: Track) {
   toast(`${track.title} added to the queue`);
 }
 
+/** Appends a generated list behind the current queue (deduplicated) */
+export function appendToQueue(tracks: Track[]) {
+  const { queue, index } = get();
+  if (!tracks.length) return 0;
+  if (index < 0) {
+    playFrom(tracks, 0);
+    return tracks.length;
+  }
+  const have = new Set(queue.map((q) => q.track.id));
+  const fresh = tracks.filter((t) => !have.has(t.id));
+  if (!fresh.length) {
+    toast("Those songs are already in the queue");
+    return 0;
+  }
+  const base = Math.max(...queue.map((q) => q.order));
+  set({ queue: [...queue, ...fresh.map((track, i) => item(track, base + 1 + i))] });
+  toast(fresh.length === 1 ? "Added 1 song to the queue" : `Added ${fresh.length} songs to the queue`);
+  return fresh.length;
+}
+
 export function jumpTo(key: string) {
   const at = get().queue.findIndex((q) => q.key === key);
   if (at < 0) return;
@@ -933,11 +974,13 @@ export function toggleShuffle() {
   const { shuffle, queue, index } = get();
   if (!shuffle) {
     set({ shuffle: true, queue: [...queue.slice(0, index + 1), ...shuffled(queue.slice(index + 1))] });
+    findNextEarly();
     return;
   }
   const here = queue[index];
   const sorted = [...queue].sort((a, b) => a.order - b.order);
   set({ shuffle: false, queue: sorted, index: sorted.indexOf(here) });
+  findNextEarly();
 }
 
 export function cycleRepeat() {

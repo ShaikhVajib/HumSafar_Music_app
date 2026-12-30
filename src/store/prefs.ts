@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { read, write } from "../lib/storage";
+import { HITS_BY, customHitId } from "../data/hitsby";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
@@ -14,6 +15,10 @@ interface PrefsState {
   videoPrefMigrated?: boolean;
   /** Stations the user pinned to the front of Stations & Playlists, best first */
   pinnedStations: string[];
+  /** Hits By people the user removed from the row */
+  hiddenHits: string[];
+  /** Hits By names the user added themselves, in the order added */
+  customHits: string[];
   /** Light, dark, or follow the device setting */
   theme: ThemeChoice;
 }
@@ -35,6 +40,8 @@ export const usePrefs = create<PrefsState>(() => ({
   showMusicVideo: migratedVideoPref ? (saved.showMusicVideo ?? legacy.showMusicVideo ?? false) : false,
   videoPrefMigrated: true,
   pinnedStations: saved.pinnedStations ?? ["charts"],
+  hiddenHits: saved.hiddenHits ?? [],
+  customHits: saved.customHits ?? [],
   theme:
     saved.theme === "light" || saved.theme === "dark" || saved.theme === "system"
       ? saved.theme
@@ -73,6 +80,36 @@ export function togglePanel(categoryId: string, panelId: string) {
   });
 }
 
+
+/** Shows or removes one person from the Hits By row */
+export function toggleHiddenHit(id: string) {
+  usePrefs.setState((s) => ({
+    hiddenHits: s.hiddenHits.includes(id)
+      ? s.hiddenHits.filter((h) => h !== id)
+      : [...s.hiddenHits, id],
+  }));
+}
+
+/** Adds the user's own name (singer or actor) to Hits By */
+export function addCustomHit(name: string) {
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (clean.length < 2) return;
+  usePrefs.setState((s) => {
+    const key = clean.toLowerCase();
+    const builtin = HITS_BY.find((p) => p.name.toLowerCase() === key);
+    if (builtin) return { hiddenHits: s.hiddenHits.filter((h) => h !== builtin.id) };
+    if (s.customHits.some((n) => n.toLowerCase() === key)) return s;
+    return { customHits: [...s.customHits, clean] };
+  });
+}
+
+/** Permanently removes a name the user added to Hits By */
+export function removeCustomHit(name: string) {
+  usePrefs.setState((s) => ({
+    customHits: s.customHits.filter((n) => n !== name),
+    hiddenHits: s.hiddenHits.filter((h) => h !== customHitId(name)),
+  }));
+}
 
 /** The child panels of a category that are still switched on */
 export function visiblePanels<T extends { id: string }>(panels: T[], categoryId: string): T[] {

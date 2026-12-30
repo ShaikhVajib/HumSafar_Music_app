@@ -9,9 +9,9 @@ export interface Track {
   title: string;
   /** The untouched upload title, shown in search results where the detail matters */
   fullTitle?: string;
-  /** The song's name in Gujarati script */
-  gujarati?: string;
   artist: string;
+  /** Upload channel for YouTube tracks — used to favour official uploads */
+  channel?: string;
   film?: string;
   year?: number;
   /** Seconds. Missing for live radio. */

@@ -149,7 +149,19 @@ export function HitsByView({ person }: { person: HitsPerson }) {
       >
         <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
           <span className="block size-[172px] flex-none overflow-hidden rounded-full shadow-[0_16px_40px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06] sm:size-[196px]">
-            <img src={person.face} alt={person.name} className="size-full object-cover" />
+            {person.face ? (
+              <img src={person.face} alt={person.name} className="size-full object-cover" />
+            ) : (
+              <span
+                className="grid size-full place-items-center"
+                style={{ background: `linear-gradient(145deg, ${person.color.bg}, ${person.color.deep})`, color: person.color.fg }}
+                aria-hidden="true"
+              >
+                <span className="text-[64px] font-black">
+                  {person.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                </span>
+              </span>
+            )}
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[12.5px] font-bold tracking-[0.1em] uppercase" style={{ color: person.color.deep }}>

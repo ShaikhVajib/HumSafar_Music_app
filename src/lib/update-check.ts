@@ -14,12 +14,19 @@ import { read, write } from "./storage";
  */
 
 /** Must match versionCode in android/app/build.gradle */
-export const CURRENT_BUILD = 2;
+export const CURRENT_BUILD = 3;
+
+/** This build's version name. Must match versionName in android/app/build.gradle */
+export const APP_VERSION = "1.2.0";
 
 const VERSION_URLS = [
   "https://shaikhvajib.github.io/HumSafar_Music_app/version.json",
   "https://raw.githubusercontent.com/ShaikhVajib/HumSafar_Music_app/main/public/version.json",
 ];
+
+/** Where the published releases live on GitHub */
+export const GITHUB_RELEASES_URL =
+  "https://github.com/ShaikhVajib/HumSafar_Music_app/releases/latest";
 
 const DISMISSED_KEY = "dono.update-dismissed";
 
@@ -69,6 +76,36 @@ export async function fetchUpdate(): Promise<UpdateInfo | null> {
         apkUrl: typeof data.apkUrl === "string" && data.apkUrl ? data.apkUrl : undefined,
         message: typeof data.message === "string" && data.message ? data.message : undefined,
         force: data.force === true,
+      };
+    } catch {
+      // Offline or host down: try the next source, stay silent otherwise
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+/** The version currently published on GitHub, for display in Settings */
+export interface LatestVersion {
+  latestVersion: string;
+  latestBuild: number;
+  apkUrl?: string;
+}
+
+export async function fetchLatestVersion(): Promise<LatestVersion | null> {
+  for (const url of VERSION_URLS) {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-cache" });
+      if (!res.ok) continue;
+      const data = (await res.json()) as Partial<LatestVersion>;
+      if (typeof data.latestBuild !== "number" || typeof data.latestVersion !== "string") continue;
+      return {
+        latestVersion: data.latestVersion,
+        latestBuild: data.latestBuild,
+        apkUrl: typeof data.apkUrl === "string" && data.apkUrl ? data.apkUrl : undefined,
       };
     } catch {
       // Offline or host down: try the next source, stay silent otherwise

@@ -6,7 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
 import { CATEGORIES } from "../data/categories";
-import { HITS_BY } from "../data/hitsby";
+import { allHitsPeople } from "../data/hitsby";
 import { RECITERS } from "../data/reciters";
 import { href } from "../lib/route";
 import { clearSearches, recentSearches, rememberSearch } from "../lib/search-history";
@@ -36,7 +36,7 @@ const CATEGORY_PICKS: Record<string, string[]> = {
   bollywood: ["Arijit Singh", "Badshah", "Kishore Kumar"],
   wedding: ["Wedding DJ songs", "Neha Kakkar"],
   punjabi: ["Punjabi songs", "Diljit Dosanjh"],
-  devotional: ["Hindi bhajan", "Anuradha Paudwal"],
+  devotional: ["Bhajan songs", "Anuradha Paudwal"],
   party: ["Party DJ songs", "DJ Chetas"],
   retro: ["Old Bollywood songs", "Kishore Kumar", "Mohammed Rafi"],
   english: ["English pop hits", "Ed Sheeran"],
@@ -180,7 +180,9 @@ export function SearchTabView() {
           <div className="flex w-max gap-4 py-1 pl-6 pr-10 sm:pl-8 sm:pr-12">
             {onlyIslamic
               ? RECITERS.map((r) => <ReciterFace key={r.name} reciter={r} />)
-              : HITS_BY.map((p) => <HitsFace key={p.id} person={p} />)}
+              : allHitsPeople(usePrefs.getState().customHits, usePrefs.getState().hiddenHits).map((p) => (
+                  <HitsFace key={p.id} person={p} />
+                ))}
           </div>
         </div>
       </section>

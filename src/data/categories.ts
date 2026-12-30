@@ -7,12 +7,13 @@ const PAPER = "#ffffff";
 export interface CategoryPanel {
   id: string;
   name: string;
-  gujarati: string;
   blurb: string;
   /** What the panel shows */
   kind: "songs" | "parts" | "surah" | "ayat";
   /** Search phrases the batch loader draws from */
   queries: string[];
+  /** Words that pick this panel's songs out of the app's own tapes */
+  seed?: RegExp;
   /** Singers whose songs can be picked */
   singers: string[];
 }
@@ -20,7 +21,6 @@ export interface CategoryPanel {
 export interface Category {
   id: string;
   name: string;
-  gujarati: string;
   blurb: string;
   color: TapeColor;
   /** A second colour for the modern card gradients */
@@ -39,18 +39,17 @@ export const CATEGORIES: Category[] = [
   {
     id: "bollywood",
     name: "Bollywood Hits",
-    gujarati: "બૉલીવુડ હિટ",
     blurb: "The songs everyone knows, new and old.",
     color: { bg: "#f5a800", fg: INK, deep: "#c47e00" },
     tint: "#ffd166",
     queries: [
       "bollywood latest hit songs",
-      "hindi songs 2025",
+      "bollywood songs 2025",
       "romantic bollywood songs",
       "bollywood love songs",
       "new bollywood songs",
       "best bollywood songs",
-      "hindi sad songs",
+      "bollywood sad songs",
       "bollywood party songs",
     ],
     singers: [
@@ -67,18 +66,17 @@ export const CATEGORIES: Category[] = [
       "Asha Bhosle",
       "Kishore Kumar",
     ],
-    seed: /bollywood|hindi|arijit|singh|kumar|yagnik|neha|shreya|badshah|pawan|udit|rafi|sonu|asha|kishore/i,
+    seed: /bollywood|arijit|singh|kumar|yagnik|neha|shreya|badshah|pawan|udit|rafi|sonu|asha|kishore/i,
   },
   {
     id: "wedding",
     name: "Indian Marriage",
-    gujarati: "લગનના ગીતાં",
     blurb: "Every happy marriage song and wedding DJ hit, in one place.",
     color: { bg: "#e0357b", fg: PAPER, deep: "#a01f59" },
     tint: "#ff8ac0",
     queries: [
       "indian wedding songs",
-      "marriage songs hindi",
+      "bollywood marriage songs",
       "wedding dj songs",
       "sangeet songs",
       "mehndi songs",
@@ -87,7 +85,7 @@ export const CATEGORIES: Category[] = [
       "wedding reception songs",
       "happy wedding song",
       "bhangra wedding dance",
-      "shaadi ke gana",
+      "wedding love songs",
       "dhol wedding song",
     ],
     singers: [
@@ -109,7 +107,6 @@ export const CATEGORIES: Category[] = [
   {
     id: "islamic",
     name: "Islamic",
-    gujarati: "ઇસ્લામી ગીતાં",
     blurb: "Bayan, Naat and Qawwali, the Quran in 30 Juz, and Aayaat.",
     color: { bg: "#12664f", fg: PAPER, deep: "#0a3d2f" },
     tint: "#34c39a",
@@ -117,9 +114,9 @@ export const CATEGORIES: Category[] = [
       {
         id: "bayan",
         name: "Bayan",
-        gujarati: "બયાન",
         blurb: "Lectures and bayan in Urdu and English.",
         kind: "songs",
+        seed: /bayan|lecture|khutba|tafsir|molana|maulana|mufti|speech|israr|tariq jameel|zakir naik/i,
         queries: [
           "bayan maulana in urdu",
           "islamic bayan lecture",
@@ -131,9 +128,9 @@ export const CATEGORIES: Category[] = [
           "khutba islam urdu",
           "tafsir bayan urdu",
           "islamic lecture urdu",
-          "sabr par bayan urdu",
-          "namaz par bayan urdu",
-          "quran ki tafseer bayan urdu",
+          "sabr bayan urdu",
+          "namaz bayan urdu",
+          "quran tafseer bayan urdu",
           "dr zakir naik bayan urdu",
           "mufti menk lecture urdu bayan",
           "bayan new islamic speech",
@@ -154,9 +151,9 @@ export const CATEGORIES: Category[] = [
       {
         id: "naat",
         name: "Naat & Qawwali",
-        gujarati: "નાત અને કવ્વાલી",
-        blurb: "Naat, hamd, sama and qawwali from the great kirtankars.",
+        blurb: "Naat, hamd, sama and qawwali from the great masters.",
         kind: "songs",
+        seed: /naat|qawwali|hamd|sama|nabi|milad|nadeem sarwar|sabri|warsi/i,
         queries: [
           "naat sharif",
           "qawwali",
@@ -183,7 +180,6 @@ export const CATEGORIES: Category[] = [
       {
         id: "parts",
         name: "Quran: 30 Juz",
-        gujarati: "કુરઆનના ૩૦ ભાગ",
         blurb: "The 30 Juz of the Quran: read them here, or listen on YouTube with the Urdu translation or in Arabic only.",
         kind: "parts",
         queries: [],
@@ -192,7 +188,6 @@ export const CATEGORIES: Category[] = [
       {
         id: "surah",
         name: "Surah videos",
-        gujarati: "સૂરહ વિડિયો",
         blurb: "All 114 surahs on YouTube, with the Urdu translation or only Arabic recitation.",
         kind: "surah",
         queries: [],
@@ -201,7 +196,6 @@ export const CATEGORIES: Category[] = [
       {
         id: "ayat",
         name: "Aayaat",
-        gujarati: "કોઈપણ આયત",
         blurb: "Five verses picked at random, with the translation and the recitation.",
         kind: "ayat",
         queries: [],
@@ -232,7 +226,6 @@ export const CATEGORIES: Category[] = [
   {
     id: "punjabi",
     name: "Punjabi",
-    gujarati: "પંજાબી",
     blurb: "Bhangra, dhol and the newest Punjabi hits.",
     color: { bg: "#f4600f", fg: PAPER, deep: "#c44a06" },
     tint: "#ffab5e",
@@ -261,17 +254,16 @@ export const CATEGORIES: Category[] = [
   {
     id: "devotional",
     name: "Bhajan & Devotional",
-    gujarati: "ભજન",
     blurb: "Aarti, bhajan and morning devotional songs.",
     color: { bg: "#d99700", fg: INK, deep: "#a37400" },
     tint: "#ffe08a",
     queries: [
-      "hindi bhajan",
+      "bhajan songs",
       "aarti songs",
       "krishna bhajan",
       "hanuman bhajan",
       "morning devotional songs",
-      "devotional songs hindi",
+      "devotional bhajan songs",
       "radha krishna bhajan",
       "shiv bhajan",
     ],
@@ -289,14 +281,13 @@ export const CATEGORIES: Category[] = [
   {
     id: "party",
     name: "Party & DJ",
-    gujarati: "પાર્ટી ડીજે",
     blurb: "Remixes and dance-floor songs for the loudest nights.",
     color: { bg: "#3b3fa8", fg: PAPER, deep: "#1c1f58" },
     tint: "#8f93f5",
     queries: [
       "dj bollywood remix",
       "party dance songs",
-      "dj remix hindi",
+      "dj remix bollywood",
       "club bollywood songs",
       "dance remix songs",
       "party dj mashup",
@@ -309,19 +300,18 @@ export const CATEGORIES: Category[] = [
   {
     id: "retro",
     name: "Old Bollywood",
-    gujarati: "જૂના ગીતાં",
     blurb: "The songs your parents still hum.",
     color: { bg: "#00798c", fg: PAPER, deep: "#004451" },
     tint: "#59c9dc",
     queries: [
       "old bollywood songs",
-      "classic hindi songs",
+      "classic bollywood songs",
       "old bollywood love songs",
       "90s bollywood songs",
-      "retro hindi songs",
+      "retro bollywood songs",
       "old songs of india",
       "classic indian film songs",
-      "purane gaane",
+      "old evergreen songs",
     ],
     singers: ["Mohammed Rafi", "Kishore Kumar", "Lata Mangeshkar", "Asha Bhosle", "Mukesh", "Kumar Sanu", "Alka Yagnik"],
     seed: /old|classic|retro|90s|kishore|lata|mukesh|rafi/i,
@@ -329,7 +319,6 @@ export const CATEGORIES: Category[] = [
   {
     id: "english",
     name: "English Hits",
-    gujarati: "અંગ્રેજી ગીતાં",
     blurb: "English pop, rock and the songs on every playlist.",
     color: { bg: "#2f8fd8", fg: PAPER, deep: "#16639f" },
     tint: "#8fd0f7",

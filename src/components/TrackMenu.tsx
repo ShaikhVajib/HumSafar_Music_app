@@ -12,11 +12,11 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SOURCE_NAME } from "../lib/format";
 import { addToPlaylist, moveInPlaylist, removeFromPlaylist, toggleLike, useIsLiked, useLibrary } from "../store/library";
-import { enqueue, playNext, removeFromQueue } from "../store/player";
+import { enqueue, playNext, removeFromQueue, useCurrentTrack } from "../store/player";
 import { closeMenu, openDialog, useUi, type MenuRequest } from "../store/ui";
 import { PLAYLIST_COLORS } from "../data/tapes";
 
-function Item({ icon: Glyph, label, onPick }: { icon: Icon; label: string; onPick: () => void }) {
+function Item({ icon: Glyph, label, onPick, filled }: { icon: Icon; label: string; onPick: () => void; filled?: boolean }) {
   return (
     <button
       type="button"
@@ -27,7 +27,7 @@ function Item({ icon: Glyph, label, onPick }: { icon: Icon; label: string; onPic
       }}
       className="mx-1.5 flex min-h-11 w-[calc(100%-12px)] items-center gap-3 rounded-[12px] px-3 text-left text-[16px] hover:bg-ink/6 focus-visible:bg-ink/6 focus-visible:outline-none"
     >
-      <Glyph size={18} weight="bold" className="-mt-0.5 flex-none text-ink-2" />
+      <Glyph size={18} weight={filled ? "fill" : "bold"} className={filled ? "-mt-0.5 flex-none text-accent" : "-mt-0.5 flex-none text-ink-2"} />
       <span className="truncate">{label}</span>
     </button>
   );
@@ -38,6 +38,7 @@ function Menu({ request }: { request: MenuRequest }) {
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const liked = useIsLiked(track.id);
+  const isCurrent = useCurrentTrack()?.id === track.id;
   const playlists = useLibrary((s) => s.playlists);
 
   useLayoutEffect(() => {
@@ -95,11 +96,11 @@ function Menu({ request }: { request: MenuRequest }) {
     >
       {!queueKey && (
         <>
-          <Item icon={ArrowLineDownIcon} label="Play next" onPick={() => playNext(track)} />
+          {!isCurrent && <Item icon={ArrowLineDownIcon} label="Play next" onPick={() => playNext(track)} />}
           <Item icon={QueueIcon} label="Add to queue" onPick={() => enqueue(track)} />
         </>
       )}
-      <Item icon={HeartIcon} label={liked ? "Remove from liked songs" : "Like"} onPick={() => toggleLike(track)} />
+      <Item icon={HeartIcon} filled={liked} label={liked ? "Remove from liked songs" : "Like"} onPick={() => toggleLike(track)} />
 
       <p className="mt-1.5 border-t border-rule px-4 pt-3 pb-1 text-[14.5px] text-ink-2">Add to playlist</p>
       {playlists
@@ -124,7 +125,7 @@ function Menu({ request }: { request: MenuRequest }) {
         ))}
       <Item icon={PlusIcon} label="New playlist" onPick={() => openDialog({ kind: "new-playlist", tracks: [track] })} />
 
-      {(playlistId || queueKey || track.link) && <div className="mt-1.5 border-t border-rule pt-1.5" />}
+      {(playlistId || queueKey || (track.link && !isCurrent)) && <div className="mt-1.5 border-t border-rule pt-1.5" />}
       {playlistId && (
         <>
           <Item icon={ArrowUpIcon} label="Move up" onPick={() => moveInPlaylist(playlistId, track.id, -1)} />
@@ -133,7 +134,7 @@ function Menu({ request }: { request: MenuRequest }) {
         </>
       )}
       {queueKey && <Item icon={TrashIcon} label="Remove from queue" onPick={() => removeFromQueue(queueKey)} />}
-      {track.link && (
+      {track.link && !isCurrent && (
         <Item
           icon={ArrowSquareOutIcon}
           label={track.source === "radio" ? "Open station website" : `Open on ${SOURCE_NAME[track.source]}`}

@@ -11,12 +11,14 @@ import {
   SunIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { CATEGORIES } from "../data/categories";
 import { clearQuranCache } from "../lib/quran";
 import { go, href } from "../lib/route";
 import { clearLiveCache } from "../lib/sources";
+import { clearAudioCache } from "../lib/offline";
 import { clearSearchCache } from "../lib/youtube-search";
+import { APP_VERSION, CURRENT_BUILD, GITHUB_RELEASES_URL, fetchLatestVersion, type LatestVersion } from "../lib/update-check";
 import { setShowMusicVideo, setTheme, toggleCategory, togglePanel, usePrefs, type ThemeChoice } from "../store/prefs";
 import { toast } from "../store/ui";
 import { cn } from "../utils/cn";
@@ -178,6 +180,16 @@ export function SettingsView() {
   const showMusicVideo = usePrefs((s) => s.showMusicVideo);
   const back = () => (window.history.length > 1 ? window.history.back() : go(href.home));
   const [clearing, setClearing] = useState(false);
+  const [github, setGithub] = useState<LatestVersion | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchLatestVersion().then((v) => {
+      if (live) setGithub(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   /**
    * Manual cache clear: drop the service-worker Cache Storage and the in-memory
@@ -202,6 +214,7 @@ export function SettingsView() {
     }
     clearLiveCache();
     clearSearchCache();
+    clearAudioCache();
     clearQuranCache();
     toast("Cache cleared — reloading fresh");
     window.setTimeout(() => window.location.reload(), 650);
@@ -290,8 +303,32 @@ export function SettingsView() {
 
         <div className="mt-9 text-center">
           <p className="text-[14.5px] font-semibold">
-            HumSafar <span className="font-medium text-ink-2">Version 1.0.0</span>
+            HumSafar <span className="font-medium text-ink-2">Version {github ? github.latestVersion : APP_VERSION}{github ? ` (build ${github.latestBuild})` : ""}</span>
           </p>
+          {github && github.latestBuild > CURRENT_BUILD && (
+            <p className="mt-1 text-[13.5px]">
+              <a
+                href={github.apkUrl ?? GITHUB_RELEASES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold text-accent underline underline-offset-2"
+              >
+                Update available — download from GitHub
+              </a>
+            </p>
+          )}
+          {github && github.latestBuild <= CURRENT_BUILD && (
+            <p className="mt-1 text-[13px]">
+              <a
+                href={GITHUB_RELEASES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-ink-2 underline underline-offset-2"
+              >
+                View releases on GitHub
+              </a>
+            </p>
+          )}
           <p className="mt-0.5 text-[13.5px] text-ink-2">Developer: Shaikh Vajib</p>
         </div>
       </div>

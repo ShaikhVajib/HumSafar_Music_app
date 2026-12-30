@@ -231,7 +231,7 @@ function onOurTapes(query: string): Track[] {
   const words = plain(query).split(" ").filter(Boolean);
   if (!words.length) return [];
   return EVERY_TRACK.filter((t) => {
-    const text = plain(`${t.title} ${t.artist} ${t.film ?? ""} ${t.gujarati ?? ""}`);
+    const text = plain(`${t.title} ${t.artist} ${t.film ?? ""}`);
     return words.every((w) => text.includes(w));
   });
 }
