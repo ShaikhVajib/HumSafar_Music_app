@@ -98,5 +98,5 @@ npx cap open android
   To announce a release: bump `latestBuild`/`latestVersion`/`apkUrl`/
   `message` in `public/version.json` AND `versionCode`/`versionName` in
   `android/app/build.gradle` to the same numbers, commit, then push the
-  tag. Installed apps show the "Naya version aa gaya hai" notice on next
+  tag. Installed apps show the "A new version is available" notice on next
   open; dismissing it remembers that build on the device.
