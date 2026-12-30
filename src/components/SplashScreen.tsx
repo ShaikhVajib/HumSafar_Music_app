@@ -65,7 +65,7 @@ export function SplashScreen() {
         <span style={{ "--d": "0.36s" } as CSSProperties} />
       </div>
       <p className="splash-free">100% FREE · NO ADS</p>
-      <p className="splash-ver">HumSafar v1.1</p>
+      <p className="splash-ver">HumSafar v1.2.0</p>
     </div>
   );
 }
