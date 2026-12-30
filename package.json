@@ -1,7 +1,7 @@
 {
   "name": "react-vite-tailwind",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,6 @@
   "dependencies": {
     "@capacitor/android": "^6.2.4",
     "@capacitor/core": "^6.2.4",
-    "@fontsource-variable/anek-gujarati": "^6.0.0",
     "@fontsource-variable/anek-latin": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "clsx": "2.1.1",
