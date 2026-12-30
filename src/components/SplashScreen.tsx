@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { APP_VERSION } from "../lib/update-check";
 
 /**
  * App opening (loading) screen: badge, wordmark reveal, tagline,
@@ -65,7 +66,7 @@ export function SplashScreen() {
         <span style={{ "--d": "0.36s" } as CSSProperties} />
       </div>
       <p className="splash-free">100% FREE · NO ADS</p>
-      <p className="splash-ver">HumSafar v1.2.0</p>
+      <p className="splash-ver">HumSafar v{APP_VERSION}</p>
     </div>
   );
 }
