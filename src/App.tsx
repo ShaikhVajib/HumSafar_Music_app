@@ -16,6 +16,7 @@ import { SettingsView } from "./components/SettingsView";
 import { TapeView } from "./components/TapeView";
 import { SEARCH_FIELD, TopBar } from "./components/TopBar";
 import { TrackMenu } from "./components/TrackMenu";
+import { SplashScreen } from "./components/SplashScreen";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { HITS_BY } from "./data/hitsby";
 import { ALL_TAPES, EVERY_TRACK, TAPES } from "./data/tapes";
@@ -196,6 +197,7 @@ export default function App() {
       <TrackMenu />
       <Toasts />
       <Dialogs />
+      <SplashScreen />
     </>
   );
 }

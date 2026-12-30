@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { dismissUpdate, fetchUpdate, type UpdateInfo } from "../lib/update-check";
 
 /**
- * "Naya version aa gaya hai" notice for the Android app. The version data
+ * "A new version is available" notice for the Android app. The version data
  * is fetched live from GitHub (public/version.json), so a new release can
  * be announced to every installed app without touching the app itself.
  * Dismissing remembers that build; the notice never shows on the web.
@@ -31,7 +31,7 @@ export function UpdateNotice() {
   return (
     <div
       role="status"
-      aria-label="Naya version available hai"
+      aria-label="New version available"
       className="fixed inset-x-3 bottom-[9.25rem] z-40 mx-auto max-w-md rounded-[22px] bg-ink p-4 text-paper shadow-[0_18px_50px_rgb(0_0_0/0.35)] min-[70rem]:bottom-5"
     >
       <div className="flex items-start gap-3">
@@ -40,10 +40,10 @@ export function UpdateNotice() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[16px] leading-tight font-bold">
-            Naya version aa gaya hai{info.latestVersion ? ` (${info.latestVersion})` : ""}
+            A new version is available{info.latestVersion ? ` (${info.latestVersion})` : ""}
           </p>
           <p className="mt-1 text-[14px] leading-snug text-paper/75">
-            {info.message || "HumSafar ka naya update GitHub par available hai."}
+            {info.message || "A new version of HumSafar is available on GitHub."}
           </p>
           <div className="mt-3 flex items-center gap-2">
             {info.apkUrl && (
