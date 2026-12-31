@@ -604,7 +604,7 @@ function describeToSystem(track: Track) {
     title: track.title,
     artist: track.artist,
     album: track.film ?? "HumSafar",
-    artwork: art ? [{ src: art, sizes: "512x512" }] : [],
+    artwork: [{ src: art ?? `${import.meta.env.BASE_URL}icon-512.png`, sizes: "512x512" }],
   });
   syncNativeMedia();
 }

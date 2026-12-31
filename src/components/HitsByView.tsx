@@ -2,11 +2,69 @@ import { PlayIcon, PlusIcon, ShuffleIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HitsPerson } from "../data/hitsby";
 import { songCount } from "../lib/format";
+import { personCard } from "../lib/live-suggest";
 import { searchItunes } from "../lib/sources";
 import { playFrom, playShuffled, toggle, useCurrentTrack, usePlayer } from "../store/player";
 import type { Track } from "../types";
 import { HeadButton, mergeExtras, stableOrder } from "./TapeView";
 import { TrackRow, Trouble, WaitingRows } from "./TrackRow";
+
+/** Escapes text for use inside a regular expression */
+function escapeRe(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * A name the listener added is looked up first. Singers (and anyone who is
+ * not an actor) show only songs credited to that name. Actors keep the songs
+ * from their films, as the built-in actors do.
+ */
+function useResolvedPerson(person: HitsPerson): HitsPerson | null {
+  const custom = person.id.startsWith("custom-");
+  const [resolved, setResolved] = useState<HitsPerson | null>(custom ? null : person);
+
+  useEffect(() => {
+    if (!custom) {
+      setResolved(person);
+      return;
+    }
+    let live = true;
+    setResolved(null);
+    void personCard(person.name).then((card) => {
+      if (!live) return;
+      const actor = Boolean(card && /\b(actor|actress)\b/i.test(card.description));
+      setResolved(
+        actor
+          ? { ...person, kind: "actor" }
+          : {
+              ...person,
+              kind: "singer",
+              voiceTest: new RegExp(person.name.toLowerCase().split(/\s+/).map(escapeRe).join("\\s+")),
+            },
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [person, custom]);
+
+  return resolved;
+}
+
+export function HitsByView({ person }: { person: HitsPerson }) {
+  const resolved = useResolvedPerson(person);
+  if (!resolved) {
+    return (
+      <article className="jcard">
+        <header className="px-5 pt-7 pb-6 md:px-8">
+          <h1 className="text-[32px] leading-[1.05] font-extrabold tracking-[-0.02em]">{person.name}</h1>
+        </header>
+        <WaitingRows label={`Loading ${person.name} hits`} />
+      </article>
+    );
+  }
+  return <HitsByBody key={`${resolved.id}-${resolved.kind}`} person={resolved} />;
+}
 
 /**
  * One person's hit songs: actors get the blockbusters from their films,
@@ -14,7 +72,7 @@ import { TrackRow, Trouble, WaitingRows } from "./TrackRow";
  * first, then the next batch keeps loading forever (scrolling to the end
  * or tapping "Load more"), in an order shuffled fresh on every open.
  */
-export function HitsByView({ person }: { person: HitsPerson }) {
+function HitsByBody({ person }: { person: HitsPerson }) {
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [fetched, setFetched] = useState<Track[]>([]);
   const [shown, setShown] = useState(20);

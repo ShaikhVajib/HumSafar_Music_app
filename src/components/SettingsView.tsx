@@ -283,7 +283,7 @@ export function SettingsView() {
           </Card>
         </Section>
 
-        {CATEGORIES.filter((c) => c.panels?.length).map((c) => (
+        {CATEGORIES.filter((c) => c.panels?.length && !hidden.includes(c.id)).map((c) => (
           <PanelSection key={c.id} category={c} />
         ))}
 
@@ -303,7 +303,7 @@ export function SettingsView() {
 
         <div className="mt-9 text-center">
           <p className="text-[14.5px] font-semibold">
-            HumSafar <span className="font-medium text-ink-2">Version {github ? github.latestVersion : APP_VERSION}{github ? ` (build ${github.latestBuild})` : ""}</span>
+            HumSafar <span className="font-medium text-ink-2">Version {github ? github.latestVersion : APP_VERSION}</span>
           </p>
           {github && github.latestBuild > CURRENT_BUILD && (
             <p className="mt-1 text-[13.5px]">

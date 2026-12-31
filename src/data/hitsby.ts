@@ -171,3 +171,18 @@ export function allHitsPeople(customNames: string[] = [], hiddenIds: string[] = 
 export function findHitsPerson(id: string, customNames: string[] = []): HitsPerson | undefined {
   return [...HITS_BY, ...customNames.map(customHitPerson)].find((p) => p.id === id);
 }
+
+/** Well-known film and playback names offered while typing in the Hits By editor */
+export const NAME_SUGGESTIONS: string[] = [
+  "Amitabh Bachchan", "Shah Rukh Khan", "Salman Khan", "Aamir Khan", "Akshay Kumar", "Ajay Devgn",
+  "Ranbir Kapoor", "Ranveer Singh", "Hrithik Roshan", "Sanjay Dutt", "Dharmendra", "Rajesh Khanna",
+  "Dev Anand", "Govinda", "Anil Kapoor", "Shahid Kapoor", "Varun Dhawan", "Sidharth Malhotra",
+  "Kartik Aaryan", "Emraan Hashmi", "Saif Ali Khan", "Sunny Deol", "Madhuri Dixit",
+  "Sridevi", "Kajol", "Alia Bhatt", "Deepika Padukone", "Katrina Kaif", "Priyanka Chopra",
+  "Lata Mangeshkar", "Asha Bhosle", "Kishore Kumar", "Mohammed Rafi", "Mukesh", "Kumar Sanu",
+  "Udit Narayan", "Sonu Nigam", "Shreya Ghoshal", "Alka Yagnik", "Atif Aslam", "Sunidhi Chauhan",
+  "Arijit Singh", "Neha Kakkar", "Badshah", "Honey Singh", "Mika Singh", "Diljit Dosanjh",
+  "Guru Randhawa", "Jubin Nautiyal", "Armaan Malik", "A R Rahman", "Pritam", "Shaan", "KK",
+  "Mohit Chauhan", "Vishal Mishra", "Anuradha Paudwal", "Hemant Kumar", "Talat Mahmood",
+  "Manna Dey", "Geeta Dutt", "Kailash Kher", "Jagjit Singh", "Ghulam Ali",
+];

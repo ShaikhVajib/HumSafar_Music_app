@@ -26,7 +26,7 @@ const RELIGIOUS_STRONG =
   /\b(chalisa|bhajan|aarti|kirtan|devotional|stotra|vandana|hanuman|jagran|katha|gospel|quran|koran|quranic|surah|naat|hamd|bayan|qawwali|nasheed|nashid|manqabat|tafsir|tilawat|qirat|zikr|islamic songs?|islamic lectures?)\b/;
 
 const RELIGIOUS_PHRASES =
-  /(shree hanuman|hare krishna|radha krishna|om namah|hari om|naat sharif|allah hoo|shree ram|jai shree|gita paath|hanuman chalisa|shiv chalisa|krishna chalisa)/;
+  /(shree hanuman|hare krishna|radha krishna|om namah|hari om|naat sharif|allah hoo|shree ram|jai shree|gita paath|hanuman chalisa|shiv chalisa|krishna chalisa|tajdar[\s-]*e[\s-]*haram|madina|madinah|rasool|ya nabi)/;
 
 /** True when the track is devotional / religious content of any faith */
 export function isReligiousTrack(t: Track): boolean {

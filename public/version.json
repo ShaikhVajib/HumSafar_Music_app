@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.2.0",
-  "latestBuild": 3,
+  "latestVersion": "1.2.5",
+  "latestBuild": 4,
   "apkUrl": "https://github.com/ShaikhVajib/HumSafar_Music_app/releases/latest/download/HumSafar.apk",
-  "message": "New mini player, new app icon, faster track changes and bug fixes.",
+  "message": "Floating player moves anywhere on screen, smoother bubble, search suggestions and Hits By name suggestions.",
   "force": false
 }

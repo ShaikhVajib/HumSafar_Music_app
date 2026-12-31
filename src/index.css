@@ -833,3 +833,23 @@ html.dark .hover\:bg-white\/10:hover {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Floating mini-player bubble: pops in when the pill shrinks, glows softly
+   while music plays. Free-floating, so it never sticks to one side. */
+@keyframes bubble-in {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes bubble-glow {
+  0% { box-shadow: 0 0 0 0 rgb(250 45 72 / 0.55), 0 8px 20px rgb(0 0 0 / 0.35); }
+  100% { box-shadow: 0 0 0 14px rgb(250 45 72 / 0), 0 8px 20px rgb(0 0 0 / 0.35); }
+}
+.deck-bubble {
+  animation: bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.deck-bubble-live {
+  animation: bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, bubble-glow 1.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-bubble, .deck-bubble-live { animation: none; }
+}

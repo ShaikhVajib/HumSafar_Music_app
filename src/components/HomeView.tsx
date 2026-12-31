@@ -22,6 +22,7 @@ import { CATEGORIES } from "../data/categories";
 import { RECITERS, type Reciter } from "../data/reciters";
 import { SURAH_NAMES } from "../lib/quran";
 import { allHitsPeople, customHitId, type HitsPerson } from "../data/hitsby";
+import { NameSuggest } from "./NameSuggest";
 import { ALL_TAPES, type Tape } from "../data/tapes";
 import { clock, shuffled } from "../lib/format";
 import { buildUpNextMix } from "../lib/suggest";
@@ -626,6 +627,7 @@ export function HomeView() {
                   Add
                 </button>
               </form>
+              <NameSuggest query={newHitName} exclude={editableHits.map((p) => p.name)} onPick={setNewHitName} />
               <ul className="mt-2 divide-y divide-ink/[0.06]">
                 {editableHits.map((person) => {
                   const isHidden = hiddenHits.includes(person.id);

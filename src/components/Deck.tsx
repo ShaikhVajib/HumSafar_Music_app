@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   ArrowRightIcon,
   ArrowSquareOutIcon,
@@ -19,9 +20,7 @@ import {
   SpeakerLowIcon,
   SpeakerXIcon,
   ListBulletsIcon,
-  MusicNotesIcon,
   RewindIcon,
-  RadioIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -168,11 +167,8 @@ function Stage() {
                 <Artwork track={track} size={600} fill className="rounded-none" />
               </div>
             ) : (
-              <div className="absolute inset-[calc(15px_+_1.6%)] grid place-items-center rounded-[20px] bg-gradient-to-br from-[#fa2d48] to-[#ff9500] text-white">
-                <span className="flex flex-col items-center gap-1.5">
-                  {track?.source === "radio" ? <RadioIcon size={52} weight="fill" /> : <MusicNotesIcon size={52} weight="fill" />}
-                  <span className="text-[15px] font-extrabold tracking-[-0.01em]">HumSafar</span>
-                </span>
+              <div className="absolute inset-[calc(15px_+_1.6%)] overflow-hidden rounded-[20px]">
+                <img src={`${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`} alt="HumSafar" className="size-full object-cover" />
               </div>
             )}
             {(status === "paused" || status === "error") && (
@@ -251,21 +247,27 @@ function mixRgb(a: [number, number, number], b: [number, number, number], t: num
  * The song play bar: an atmospheric pill whose glow is tinted by the
  * artwork, with the scrubber and times integrated into the bar itself.
  */
-function MiniBar() {
+function clampTo(v: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function MiniBar({ open }: { open: boolean }) {
   const track = useCurrentTrack();
   const status = usePlayer((s) => s.status);
   const preview = usePlayer((s) => s.preview);
   const { position, duration } = useProgress();
   const tint = useDominantColor(track?.art);
   // Drag the pill left or right to shrink it to a small floating bubble
-  // docked on that side; drag the bubble across to move it, tap it to
+  // floating bubble; drag the bubble anywhere on screen, tap it to
   // bring the full pill back.
-  const [dock, setDock] = useState<"left" | "right" | null>(null);
+  const [bubble, setBubble] = useState<{ x: number; y: number } | null>(null);
+  const [bubbleDrag, setBubbleDrag] = useState(false);
   const [dragX, setDragX] = useState(0);
-  const [bubbleX, setBubbleX] = useState(0);
   const dragRef = useRef<{ moved: boolean } | null>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
   const swallowRef = useRef(false);
+  const movedRef = useRef(false);
 
   if (!track) return null;
   const busy = status === "playing" || status === "loading";
@@ -290,8 +292,14 @@ function MiniBar() {
       window.removeEventListener("pointercancel", up);
       const dx = ev.clientX - startX;
       if (Math.abs(dx) > 8) swallowRef.current = true;
-      if (dx > 64) setDock("right");
-      else if (dx < -64) setDock("left");
+      if (Math.abs(dx) > 64) {
+        const top = pillRef.current?.getBoundingClientRect().top ?? 8;
+        const size = 52;
+        setBubble({
+          x: dx > 0 ? window.innerWidth - size - 12 : 12,
+          y: clampTo(top, 4, window.innerHeight - size - 4),
+        });
+      }
       setDragX(0);
       dragRef.current = null;
     };
@@ -327,68 +335,69 @@ function MiniBar() {
     window.addEventListener("pointercancel", up);
   };
 
-  // Minimized bubble: artwork thumb with a progress sliver, docked on the
-  // left or right edge. Drag it across to move it; tap to expand
-  if (dock) {
-    const startBubbleDrag = (e: ReactPointerEvent<HTMLButtonElement>) => {
-      swallowRef.current = false;
-      const startX = e.clientX;
-      const vw = window.innerWidth;
-      const lo = dock === "right" ? -(vw - 64) : -4;
-      const hi = dock === "right" ? 4 : vw - 64;
+  // Minimized bubble: a small artwork circle that floats over the whole
+  // screen. Drag it anywhere; tap it to bring the full pill back.
+  if (bubble) {
+    const size = 52;
+    const startBubble = (e: ReactPointerEvent<HTMLButtonElement>) => {
+      movedRef.current = false;
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const ox = bubble.x;
+      const oy = bubble.y;
       const move = (ev: PointerEvent) => {
-        const dx = ev.clientX - startX;
-        if (Math.abs(dx) > 8) setBubbleX(Math.min(hi, Math.max(lo, dx)));
+        const dx = ev.clientX - sx;
+        const dy = ev.clientY - sy;
+        if (!movedRef.current && Math.hypot(dx, dy) > 8) {
+          movedRef.current = true;
+          setBubbleDrag(true);
+        }
+        if (movedRef.current) {
+          setBubble({
+            x: clampTo(ox + dx, 4, window.innerWidth - size - 4),
+            y: clampTo(oy + dy, 4, window.innerHeight - size - 4),
+          });
+        }
       };
-      const up = (ev: PointerEvent) => {
+      const up = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", up);
-        const dx = ev.clientX - startX;
-        setBubbleX(0);
-        if (dx > 48) {
-          setDock("right");
-          swallowRef.current = true;
-        } else if (dx < -48) {
-          setDock("left");
-          swallowRef.current = true;
-        } else if (Math.abs(dx) > 8) {
-          swallowRef.current = true;
-        } else {
-          setDock(null);
-          swallowRef.current = true;
-        }
+        setBubbleDrag(false);
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     };
-    return (
+    const bubbleEl = (
       <button
         type="button"
-        onPointerDown={startBubbleDrag}
-        onClick={(e) => {
-          if (swallowRef.current) {
-            swallowRef.current = false;
-            e.preventDefault();
+        onPointerDown={startBubble}
+        onClick={() => {
+          if (movedRef.current) {
+            movedRef.current = false;
             return;
           }
-          setDock(null);
+          setBubble(null);
         }}
         aria-label={`Show mini player: ${track.title}`}
-        className={`deck-mini absolute top-[6px] ${dock === "left" ? "left-3" : "right-3"} size-[52px] touch-none overflow-hidden rounded-full shadow-[0_8px_20px_rgb(0_0_0/0.35)] ring-2 ring-white/60 transition-transform active:scale-90`}
+        className={`deck-mini deck-bubble fixed z-[60] size-[52px] touch-none overflow-hidden rounded-full shadow-[0_8px_20px_rgb(0_0_0/0.35)] ring-2 ring-white/60 active:scale-90${busy ? " deck-bubble-live" : ""}`}
         style={{
-          transform: bubbleX ? `translateX(${bubbleX}px)` : undefined,
-          transition: bubbleX ? "none" : undefined,
+          left: bubble.x,
+          top: bubble.y,
+          transition: bubbleDrag ? "none" : "left 0.35s cubic-bezier(0.2,0.9,0.3,1.1), top 0.35s cubic-bezier(0.2,0.9,0.3,1.1)",
         }}
       >
-        {track.art ? (
-          <img src={track.art} alt="" draggable={false} className="size-full object-cover" />
-        ) : (
-          <span className="grid size-full place-items-center text-white" style={{ background: bg }}>
-            {live ? <RadioIcon size={22} weight="fill" /> : <MusicNotesIcon size={22} weight="fill" />}
-          </span>
-        )}
+        <img
+          src={track.art ?? `${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`}
+          alt=""
+          draggable={false}
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = `${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`;
+          }}
+          className="size-full object-cover"
+        />
         {busy && duration > 0 && (
           <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/40" aria-hidden="true">
             <span className="block h-full bg-gradient-to-r from-[#f32f5d] to-[#ff9500]" style={{ width: `${share * 100}%` }} />
@@ -396,10 +405,13 @@ function MiniBar() {
         )}
       </button>
     );
+    // Hidden (not unmounted) while the full player is open, so its spot is kept
+    return open ? null : createPortal(bubbleEl, document.body);
   }
 
   return (
     <div
+      ref={pillRef}
       className="deck-mini absolute inset-x-4 top-[6px] flex h-[92px] flex-col overflow-hidden rounded-[24px] px-4 pt-2 pb-2 text-white shadow-[0_12px_32px_rgb(0_0_0/0.35)] ring-1 ring-white/25 select-none"
       style={{
         background: bg,
@@ -411,13 +423,16 @@ function MiniBar() {
       onClickCapture={swallowClickAfterDrag}
     >
       <div className="flex min-h-0 min-w-0 flex-1 items-center gap-2.5">
-        {track.art ? (
-          <img src={track.art} alt="" draggable={false} className="size-[46px] flex-none rounded-[12px] object-cover ring-1 ring-white/30" />
-        ) : (
-          <span className="grid size-[46px] flex-none place-items-center rounded-[12px] bg-white/20 ring-1 ring-white/30" aria-hidden="true">
-            {live ? <RadioIcon size={21} weight="fill" /> : <MusicNotesIcon size={21} weight="fill" />}
-          </span>
-        )}
+        <img
+          src={track.art ?? `${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`}
+          alt=""
+          draggable={false}
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = `${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`;
+          }}
+          className="size-[46px] flex-none rounded-[12px] object-cover ring-1 ring-white/30"
+        />
         <button type="button" onClick={openDeck} className="min-w-0 flex-1 text-left leading-tight" aria-label={`Open the player: ${track.title}`}>
           <span className="block truncate text-[15px] font-bold drop-shadow-[0_1px_2px_rgb(0_0_0/0.35)]">{track.title}</span>
           <span className="mt-0.5 block truncate text-[12px] text-white/75">
@@ -1086,7 +1101,7 @@ export function Deck() {
         </button>
       </div>
       <Stage />
-      <MiniBar />
+      <MiniBar open={open} />
       <div className="deck-body flex flex-col">
         <Label />
         <SeekBar />

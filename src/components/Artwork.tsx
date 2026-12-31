@@ -5,6 +5,9 @@ import { cn } from "../utils/cn";
 
 const TINTS = ["#cf1f69", "#00697a", "#c47e00", "#2e3286", "#2c7a28", "#4d1f52", "#96200d"];
 
+/** Shown whenever a track has no picture, or its picture fails to load */
+const LOGO = `${import.meta.env.BASE_URL}humsafar-logo-gradient.svg`;
+
 function tint(text: string) {
   let sum = 0;
   for (const ch of text) sum = (sum * 31 + ch.charCodeAt(0)) >>> 0;
@@ -25,7 +28,7 @@ interface Props {
 export function Artwork({ track, size, wide, fill, className, children }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = artAt(track.art, size * 2);
-  const logo = track.source === "radio";
+  const radio = track.source === "radio";
 
   return (
     <span
@@ -33,7 +36,7 @@ export function Artwork({ track, size, wide, fill, className, children }: Props)
       style={{
         width: fill ? "100%" : wide ? Math.round((size * 16) / 9) : size,
         height: fill ? "100%" : size,
-        background: logo ? "#fff" : tint(track.title),
+        background: tint(track.title),
       }}
     >
       {src && failed !== src ? (
@@ -43,15 +46,10 @@ export function Artwork({ track, size, wide, fill, className, children }: Props)
           loading="lazy"
           decoding="async"
           onError={() => setFailed(src)}
-          className={cn("size-full", logo ? (fill ? "object-contain p-[12%]" : "object-contain p-1") : "object-cover")}
+          className={cn("size-full", radio ? "object-contain bg-white p-1" : "object-cover")}
         />
       ) : (
-        <span
-          className="grid size-full place-items-center leading-none font-extrabold text-white font-stretch-expanded"
-          style={{ background: tint(track.title), fontSize: fill ? 72 : 18 }}
-        >
-          <span className="translate-y-[6%]">{[...track.title.replace(/[^\p{L}\p{N}]/gu, "")][0]?.toUpperCase() ?? "?"}</span>
-        </span>
+        <img src={LOGO} alt="HumSafar" className="size-full object-cover" />
       )}
       {children}
     </span>
