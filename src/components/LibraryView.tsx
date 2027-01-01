@@ -3,6 +3,7 @@ import {
   ClockCounterClockwiseIcon,
   FolderOpenIcon,
   HeartIcon,
+  MagnifyingGlassIcon,
   PlusIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -126,6 +127,10 @@ export function LibraryView() {
             />
           ))
         )}
+      </Group>
+
+      <Group>
+        <Row to={href.findPlaylists()} icon={MagnifyingGlassIcon} label="Find YouTube playlists" last />
       </Group>
 
       <p className={cn("px-1 pt-5 text-[13.5px] text-ink-2")}>

@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.2.5",
-  "latestBuild": 4,
+  "latestVersion": "1.2.6",
+  "latestBuild": 5,
   "apkUrl": "https://github.com/ShaikhVajib/HumSafar_Music_app/releases/latest/download/HumSafar.apk",
-  "message": "Floating player moves anywhere on screen, smoother bubble, search suggestions and Hits By name suggestions.",
+  "message": "Find and save YouTube playlists, share your playlists by link, and new category card colours.",
   "force": false
 }

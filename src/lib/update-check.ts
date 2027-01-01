@@ -14,10 +14,10 @@ import { read, write } from "./storage";
  */
 
 /** Must match versionCode in android/app/build.gradle */
-export const CURRENT_BUILD = 4;
+export const CURRENT_BUILD = 5;
 
 /** This build's version name. Must match versionName in android/app/build.gradle */
-export const APP_VERSION = "1.2.5";
+export const APP_VERSION = "1.2.6";
 
 const VERSION_URLS = [
   "https://shaikhvajib.github.io/HumSafar_Music_app/version.json",

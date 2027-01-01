@@ -45,13 +45,14 @@ export function clearRecent() {
   toast("Recently played cleared", { label: "Undo", run: () => useLibrary.setState({ recent }) });
 }
 
-export function createPlaylist(name: string, tracks: Track[]): Playlist {
+export function createPlaylist(name: string, tracks: Track[], youtubeListId?: string): Playlist {
   const { playlists } = useLibrary.getState();
   const playlist: Playlist = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: name.trim() || "My playlist",
     color: playlists.length,
     tracks,
+    ...(youtubeListId ? { youtubeListId } : {}),
   };
   useLibrary.setState({ playlists: [...playlists, playlist] });
   return playlist;

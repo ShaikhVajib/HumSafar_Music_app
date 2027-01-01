@@ -3,6 +3,10 @@ import type { TapeColor } from "./tapes";
 const INK = "#16181a";
 const PAPER = "#ffffff";
 
+/** Category card fill: the category colour, shading into its darker tone */
+export const cardGradient = (c: { bg: string; deep: string }) =>
+  `radial-gradient(120% 80% at 100% 0%, rgb(255 255 255 / 0.30) 0%, rgb(255 255 255 / 0) 55%), linear-gradient(160deg, ${c.bg} 0%, ${c.bg} 30%, ${c.deep} 100%)`;
+
 /** A child category inside a category, such as Bayan inside Islamic */
 export interface CategoryPanel {
   id: string;
@@ -255,7 +259,7 @@ export const CATEGORIES: Category[] = [
     id: "devotional",
     name: "Bhajan & Devotional",
     blurb: "Aarti, bhajan and morning devotional songs.",
-    color: { bg: "#d99700", fg: INK, deep: "#a37400" },
+    color: { bg: "#7b3fa0", fg: PAPER, deep: "#4e2468" },
     tint: "#ffe08a",
     queries: [
       "bhajan songs",

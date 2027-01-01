@@ -1,12 +1,13 @@
-import { PencilSimpleIcon, PlayIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlayIcon, ShareNetworkIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { PLAIN_COLOR, PLAYLIST_COLORS, type TapeColor } from "../data/tapes";
 import { songCount } from "../lib/format";
 import { go, href } from "../lib/route";
+import { packPlaylist } from "../lib/share";
 import { clearRecent, deletePlaylist, useLibrary } from "../store/library";
 import { playFrom, playShuffled, toggle, useCurrentTrack, usePlayer } from "../store/player";
-import { openDialog } from "../store/ui";
-import type { Track } from "../types";
+import { openDialog, toast } from "../store/ui";
+import type { Playlist, Track } from "../types";
 import { HeadButton, TapeHead } from "./TapeView";
 import { TrackRow } from "./TrackRow";
 
@@ -107,6 +108,26 @@ export function RecentView() {
   );
 }
 
+async function sharePlaylist(playlist: Playlist) {
+  const { data, shared, skipped } = packPlaylist(playlist);
+  if (shared === 0) {
+    toast("Only YouTube songs can be shared, and this playlist has none.");
+    return;
+  }
+  const url = `${window.location.origin}${window.location.pathname}${href.shared(data)}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: playlist.name, text: `${playlist.name} · ${shared} songs on HumSafar`, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    toast(`Link copied. ${skipped ? `${skipped} non-YouTube songs were left out.` : "Send it to your friends."}`);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") return;
+    toast("Couldn’t share this playlist right now. Try again.");
+  }
+}
+
 export function PlaylistView({ id }: { id: string }) {
   const playlist = useLibrary((s) => s.playlists.find((p) => p.id === id));
   if (!playlist) {
@@ -132,6 +153,10 @@ export function PlaylistView({ id }: { id: string }) {
       empty={{ title: "Ready for songs", text: "Open the menu on any song and choose this playlist to add it." }}
       extra={
         <>
+          <HeadButton color={color} onClick={() => void sharePlaylist(playlist)}>
+            <ShareNetworkIcon size={17} weight="bold" />
+            <span>Share</span>
+          </HeadButton>
           <HeadButton color={color} onClick={() => openDialog({ kind: "rename-playlist", id })}>
             <PencilSimpleIcon size={17} weight="bold" />
             <span>Rename</span>

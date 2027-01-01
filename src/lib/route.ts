@@ -13,6 +13,8 @@ export type Route =
   | { name: "recent" }
   | { name: "library" }
   | { name: "searchtab" }
+  | { name: "findplaylists"; query: string }
+  | { name: "shared"; data: string }
   | { name: "settings" };
 
 function parse(hash: string): Route {
@@ -50,6 +52,10 @@ function parse(hash: string): Route {
     case "recent":
     case "library":
       return { name };
+    case "findplaylists":
+      return { name, query: value };
+    case "shared":
+      return { name, data: value };
     case "search":
       return value ? { name: "search", query: value } : { name: "searchtab" };
     default:
@@ -77,6 +83,8 @@ export const href = {
   recent: "#/recent",
   library: "#/library",
   searchtab: "#/search",
+  shared: (data: string) => `#/shared/${data}`,
+  findPlaylists: (query = "") => `#/findplaylists${query ? `/${encodeURIComponent(query)}` : ""}`,
   settings: "#/settings",
 };
 

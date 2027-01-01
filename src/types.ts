@@ -41,4 +41,6 @@ export interface Playlist {
   name: string;
   color: number;
   tracks: Track[];
+  /** Set when the playlist was copied from a YouTube playlist (its list= id) */
+  youtubeListId?: string;
 }

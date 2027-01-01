@@ -1,5 +1,5 @@
-import { MusicNotesIcon } from "@phosphor-icons/react";
-import { CATEGORIES } from "../data/categories";
+import { CaretRightIcon, MusicNotesIcon, QueueIcon as PlaylistIcon } from "@phosphor-icons/react";
+import { cardGradient, CATEGORIES } from "../data/categories";
 import { allHitsPeople } from "../data/hitsby";
 import { RECITERS } from "../data/reciters";
 import { href } from "../lib/route";
@@ -25,6 +25,22 @@ export function SearchTabView() {
         <SearchField autoFocus />
       </div>
 
+      <section className="mt-8">
+        <a
+          href={href.findPlaylists()}
+          className="flex items-center gap-4 rounded-[20px] bg-white px-5 py-4 shadow-[0_2px_14px_rgb(0_0_0/0.06)] active:scale-[0.99]"
+        >
+          <span className="grid size-11 flex-none place-items-center rounded-[12px] bg-accent text-white">
+            <PlaylistIcon size={22} weight="bold" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold">Find playlists</span>
+            <span className="block text-[13.5px] text-ink-2">Ready-made YouTube playlists you can save</span>
+          </span>
+          <CaretRightIcon size={19} className="flex-none text-ink-2/50" />
+        </a>
+      </section>
+
       <section className="mt-9">
         <SectionTitle>Browse by category</SectionTitle>
         {shown.length === 0 ? (
@@ -35,14 +51,14 @@ export function SearchTabView() {
           <ul className="mt-2.5 grid grid-cols-2 gap-3 sm:gap-4">
             {shown.map((c) => {
               const Glyph = CATEGORY_ICON[c.id] ?? MusicNotesIcon;
-              const onDark = c.color.fg.toLowerCase().startsWith("#fff");
+              const onDark = true;
               const chipBg = onDark ? "rgb(255 255 255 / 0.24)" : "rgb(22 24 26 / 0.12)";
               return (
                 <li key={c.id} className="h-full">
                   <a
                     href={href.category(c.id)}
                     className="group relative flex h-full min-h-[158px] flex-col overflow-hidden rounded-[20px] p-4 shadow-[0_14px_32px_rgb(28_28_30/0.16)] transition-transform duration-200 hover:-translate-y-1 sm:p-5"
-                    style={{ background: c.color.bg, color: c.color.fg }}
+                    style={{ background: cardGradient(c.color), color: "#ffffff" }}
                   >
                     <Glyph
                       size={110}

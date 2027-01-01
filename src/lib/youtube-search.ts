@@ -10,14 +10,14 @@ import { read, write } from "./storage";
  * so the app remembers which one answered last and falls back to the rest.
  * Playback never touches them: songs always play in YouTube's own player.
  */
-const SERVERS = [
+export const SERVERS = [
   "piped:https://api.piped.private.coffee",
   "invidious:https://invidious.materialio.us",
   "piped:https://pipedapi.ducks.party",
   "invidious:https://yt.chocolatemoo53.com",
 ];
 
-const LAST_GOOD = "dono.search-server";
+export const LAST_GOOD = "dono.search-server";
 const KEY = "dono.youtube-key";
 
 export const getYouTubeKey = () => read<string>(KEY, "");
@@ -30,7 +30,7 @@ export function clearSearchCache() {
   cache.clear();
 }
 
-function toTrack(id: string, rawTitle: string, channel: string, duration: number): Track {
+export function toTrack(id: string, rawTitle: string, channel: string, duration: number): Track {
   const { title, artist } = cleanTitle(rawTitle, channel);
   return {
     id: `youtube:${id}`,

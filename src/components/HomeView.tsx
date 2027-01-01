@@ -18,7 +18,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CATEGORIES } from "../data/categories";
+import { cardGradient, CATEGORIES } from "../data/categories";
 import { RECITERS, type Reciter } from "../data/reciters";
 import { SURAH_NAMES } from "../lib/quran";
 import { allHitsPeople, customHitId, type HitsPerson } from "../data/hitsby";
@@ -523,13 +523,13 @@ export function HomeView() {
           <ul className="grid grid-cols-2 gap-3 px-5 md:grid-cols-4 md:px-6">
             {madeForYou.map((c) => {
               const Glyph = CATEGORY_ICON[c.id] ?? MusicNotesIcon;
-              const onDark = c.color.fg.toLowerCase().startsWith("#fff");
+              const onDark = true;
               return (
                 <li key={c.id} className="h-full">
                   <a
                     href={href.category(c.id)}
                     className="group relative flex h-full min-h-[148px] flex-col overflow-hidden rounded-[20px] p-4 shadow-[0_14px_32px_rgb(28_28_30/0.16)] transition-transform duration-200 hover:-translate-y-1"
-                    style={{ background: c.color.bg, color: c.color.fg }}
+                    style={{ background: cardGradient(c.color), color: "#ffffff" }}
                   >
                     <Glyph
                       size={92}

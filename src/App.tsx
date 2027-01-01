@@ -12,6 +12,8 @@ import { Rack } from "./components/Rack";
 import { SearchTabView } from "./components/SearchTabView";
 import { TabBar } from "./components/TabBar";
 import { SearchView } from "./components/SearchView";
+import { FindPlaylistsView } from "./components/FindPlaylistsView";
+import { SharedPlaylistView } from "./components/SharedPlaylistView";
 import { SettingsView } from "./components/SettingsView";
 import { TapeView } from "./components/TapeView";
 import { SEARCH_FIELD, TopBar } from "./components/TopBar";
@@ -183,6 +185,8 @@ export default function App() {
               {route.name === "local" && <LocalView />}
               {route.name === "search" && <SearchView query={route.query} />}
               {route.name === "searchtab" && <SearchTabView />}
+              {route.name === "findplaylists" && <FindPlaylistsView query={route.query} />}
+              {route.name === "shared" && <SharedPlaylistView data={route.data} />}
               {route.name === "library" && <LibraryView />}
               {route.name === "liked" && <LikedView />}
               {route.name === "recent" && <RecentView />}

@@ -11,7 +11,7 @@ import {
   TranslateIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { CATEGORIES } from "../data/categories";
+import { cardGradient, CATEGORIES } from "../data/categories";
 import { go, href } from "../lib/route";
 import { usePrefs } from "../store/prefs";
 import { cn } from "../utils/cn";
@@ -65,14 +65,14 @@ export function CategoriesView() {
         <ul className="grid gap-3.5 p-4 @min-[640px]:grid-cols-2 @min-[640px]:gap-4 @min-[640px]:p-6 @min-[900px]:grid-cols-3">
           {shown.map((c) => {
             const Glyph = CATEGORY_ICON[c.id] ?? MusicNotesIcon;
-            const onDark = c.color.fg.toLowerCase().startsWith("#fff");
+            const onDark = true;
             const chipBg = onDark ? "rgb(255 255 255 / 0.24)" : "rgb(22 24 26 / 0.12)";
             return (
               <li key={c.id} className="h-full">
                 <a
                   href={href.category(c.id)}
                   className="group relative flex h-full min-h-[156px] flex-col overflow-hidden rounded-[20px] p-5 shadow-[0_14px_32px_rgb(28_28_30/0.16)] transition-transform duration-200 hover:-translate-y-1"
-                  style={{ background: c.color.bg, color: c.color.fg }}
+                  style={{ background: cardGradient(c.color), color: "#ffffff" }}
                 >
                   <Glyph
                     size={110}
